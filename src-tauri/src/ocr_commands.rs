@@ -101,7 +101,7 @@ pub async fn prepare_ocr_request(
     selection: RectDto,
 ) -> Result<PreparedOcrRequestDto, String> {
     let owner = require_active_overlay(&window, &app)?;
-    let source = {
+    let (source, is_buddy) = {
         let state = app.state::<AppState>();
         let capture = state.capture.lock().unwrap();
         let session = capture
@@ -115,14 +115,15 @@ pub async fn prepare_ocr_request(
                         .any(|label| label == &owner.label)
             })
             .ok_or_else(|| "No active capture session.".to_string())?;
-        FrozenPngSource {
+        let is_buddy = session.initial_mode == crate::state::CaptureMode::Buddy;
+        (FrozenPngSource {
             png: session.display.png_data.clone(),
             declared_width: session.display.pixel_width,
             declared_height: session.display.pixel_height,
             display_width: session.display.screen_frame.width,
             display_height: session.display.screen_frame.height,
             scale: session.display.backing_scale,
-        }
+        }, is_buddy)
     };
     let cropped = tauri::async_runtime::spawn_blocking(move || crop_frozen_png(source, selection))
         .await
@@ -135,10 +136,16 @@ pub async fn prepare_ocr_request(
         let state = app.state::<AppState>();
         (state.ocr_providers.clone(), state.ocr_requests.clone())
     };
-    let engine = tauri::async_runtime::spawn_blocking(move || manager.prepared_engine())
-        .await
-        .map_err(|_| "OCR settings could not be loaded.".to_string())?
-        .map_err(|error| error.to_string())?;
+    let engine = if is_buddy {
+        // BuddyGuide always reads the screen locally; it never sends a crop
+        // to a configured remote OCR provider.
+        PreparedEngine::Local
+    } else {
+        tauri::async_runtime::spawn_blocking(move || manager.prepared_engine())
+            .await
+            .map_err(|_| "OCR settings could not be loaded.".to_string())?
+            .map_err(|error| error.to_string())?
+    };
     // Keep the capture lock across the final owner check and insertion. All
     // capture teardown paths take this lock before clearing pending requests,
     // so cancel/Destroyed cannot race a request back into memory.
@@ -547,6 +554,15 @@ fn save_overlay_result(
         .ok_or("The OCR request was canceled.")?;
     if lease.cancellation.is_cancelled() {
         return Err("The OCR request was canceled.".into());
+    }
+    if session.initial_mode == crate::state::CaptureMode::Buddy {
+        // BuddyGuide only needs the recognized text to answer a question; do
+        // not add a copy of the crop to the user's Kiri library.
+        return Ok(OcrRecognitionDto {
+            text,
+            saved: false,
+            asset: None,
+        });
     }
     Ok(import_result(
         app,

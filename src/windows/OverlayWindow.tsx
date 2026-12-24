@@ -95,7 +95,7 @@ type Phase =
   | "qr-result"
   | "record-options";
 
-type Mode = "screenshot" | "record" | "ocr";
+type Mode = "screenshot" | "record" | "ocr" | "buddy";
 
 const ACCENT = "#050505";
 const MODE_SELECTOR_DRAG_THRESHOLD = 4;
@@ -247,6 +247,10 @@ export function OverlayWindow() {
         const initialMode = ctx.initialMode ?? "screenshot";
         modeRef.current = initialMode;
         setMode(initialMode);
+        if (initialMode === "buddy") {
+          setPhase("selecting");
+          phaseRef.current = "selecting";
+        }
         setContext(ctx);
       })
       .catch((error) => {
@@ -505,6 +509,20 @@ export function OverlayWindow() {
     }
   }, [completionLock, context?.captureId, platformCaps.scrollingCapture, selectedMarkEditing, selection]);
 
+  const finishBuddy = useCallback(
+    async (text: string) => {
+      const target = selectionRef.current;
+      try {
+        if (target) await api.buddyShowResult(text, target);
+      } catch (error) {
+        reportFrontend(`buddy_show_result rejected: ${String(error)}`);
+      } finally {
+        cancel();
+      }
+    },
+    [cancel],
+  );
+
   const recognizePreparedLocal = useCallback(async () => {
     const pending = preparedOcrRef.current;
     if (!pending) return;
@@ -516,6 +534,10 @@ export function OverlayWindow() {
       if (generation !== ocrGenerationRef.current) return;
       preparedOcrRef.current = null;
       setPreparedOcr(null);
+      if (modeRef.current === "buddy") {
+        await finishBuddy(text.text);
+        return;
+      }
       setOcrError(null);
       setOcrText(text.text);
       setOcrSaved(text.saved);
@@ -526,11 +548,15 @@ export function OverlayWindow() {
       preparedOcrRef.current = null;
       setPreparedOcr(null);
       void api.cancelPreparedOcr(pending.requestId).catch(() => {});
+      if (modeRef.current === "buddy") {
+        await finishBuddy("");
+        return;
+      }
       setOcrError("Text Recognition Failed");
       setOcrText("");
       setPhase("ocr-result");
     }
-  }, []);
+  }, [finishBuddy]);
 
   const recognizePreparedRemote = useCallback(async () => {
     const pending = preparedOcrRef.current;
@@ -588,7 +614,7 @@ export function OverlayWindow() {
 
         preparedOcrRef.current = prepared;
         setPreparedOcr(prepared);
-        if (prepared.engine.kind === "local") {
+        if (prepared.engine.kind === "local" || modeRef.current === "buddy") {
           void recognizePreparedLocal();
           return;
         }
@@ -715,7 +741,7 @@ export function OverlayWindow() {
             void complete();
           } else if (modeRef.current === "record") {
             setPhase("record-options");
-          } else if (modeRef.current === "ocr") {
+          } else if (modeRef.current === "ocr" || modeRef.current === "buddy") {
             void runOcr(selectionRef.current);
           }
           return;
@@ -836,7 +862,7 @@ export function OverlayWindow() {
       // (spec §2.1: hoveredWindowSelection is always nil for .ocr).
       if (!drag && !resizeHandle && !moveDrag) {
         const candidate =
-          modeRef.current !== "ocr" && context
+          modeRef.current !== "ocr" && modeRef.current !== "buddy" && context
             ? windowCandidate(p, context.windowRects, bounds)
             : null;
         if (candidate !== hoverWindowRef.current) {
@@ -894,7 +920,19 @@ export function OverlayWindow() {
       if (drag) {
         const moved = Math.hypot(p.x - drag.start.x, p.y - drag.start.y) >= 3;
         const committedSelection = normalized(drag.start, p);
-        if (!moved && context && modeRef.current !== "ocr") {
+        if (!moved && modeRef.current === "buddy") {
+          const width = Math.min(260, bounds.width);
+          const height = Math.min(50, bounds.height);
+          const clicked = {
+            x: Math.min(Math.max(p.x - width / 2, bounds.x), bounds.x + bounds.width - width),
+            y: Math.min(Math.max(p.y - height / 2, bounds.y), bounds.y + bounds.height - height),
+            width,
+            height,
+          };
+          setSelection(clicked);
+          selectionRef.current = clicked;
+          afterSelection(clicked);
+        } else if (!moved && context && modeRef.current !== "ocr") {
           const candidate = windowCandidate(p, context.windowRects, bounds);
           if (candidate) {
             setSelection(candidate);
@@ -924,7 +962,7 @@ export function OverlayWindow() {
       setPhase("selecting");
       phaseRef.current = "selecting";
       setTool("select");
-    } else if (modeRef.current === "ocr") {
+    } else if (modeRef.current === "ocr" || modeRef.current === "buddy") {
       setPhase("ocr-preparing");
       void runOcr(sel);
     } else {
@@ -1254,59 +1292,63 @@ export function OverlayWindow() {
       {/* Keep mode switching available while selecting; results own their actions. */}
       {phase !== "ocr-result" && phase !== "qr-result" && (
         <>
-          <div
-            ref={modeSelectorRef}
-            className="kiri-hud kiri-mode-select"
-            data-dragging={modeSelectorDragging || undefined}
-            style={
-              modeSelectorPosition
-                ? {
-                    zIndex: 8,
-                    left: modeSelectorPosition.x,
-                    top: modeSelectorPosition.y,
-                    transform: "none",
-                  }
-                : { zIndex: 8 }
-            }
-            onPointerDown={modeSelectorPointerDown}
-            onPointerMove={modeSelectorPointerMove}
-            onPointerUp={finishModeSelectorDrag}
-            onPointerCancel={cancelModeSelectorDrag}
-            onLostPointerCapture={cancelModeSelectorDrag}
-            onClickCapture={(event) => {
-              if (!suppressModeSelectorClickRef.current) return;
-              event.preventDefault();
-              event.stopPropagation();
-              suppressModeSelectorClickRef.current = false;
-            }}
-          >
-            <ModeButton
-              active={mode === "screenshot"}
-              icon="camera.viewfinder"
-              label={t("Screenshot")}
-              onClick={() => switchMode("screenshot")}
-            />
-            <ModeButton
-              active={mode === "record"}
-              icon="record.circle"
-              label={t("Record")}
-              onClick={() => switchMode("record")}
-            />
-            <ModeButton
-              active={mode === "ocr"}
-              icon="text.viewfinder"
-              label={t("OCR")}
-              onClick={() => switchMode("ocr")}
-            />
-          </div>
-          {!selection && (mode !== "ocr" || !drag?.moved) && (
+          {mode !== "buddy" && (
+            <div
+              ref={modeSelectorRef}
+              className="kiri-hud kiri-mode-select"
+              data-dragging={modeSelectorDragging || undefined}
+              style={
+                modeSelectorPosition
+                  ? {
+                      zIndex: 8,
+                      left: modeSelectorPosition.x,
+                      top: modeSelectorPosition.y,
+                      transform: "none",
+                    }
+                  : { zIndex: 8 }
+              }
+              onPointerDown={modeSelectorPointerDown}
+              onPointerMove={modeSelectorPointerMove}
+              onPointerUp={finishModeSelectorDrag}
+              onPointerCancel={cancelModeSelectorDrag}
+              onLostPointerCapture={cancelModeSelectorDrag}
+              onClickCapture={(event) => {
+                if (!suppressModeSelectorClickRef.current) return;
+                event.preventDefault();
+                event.stopPropagation();
+                suppressModeSelectorClickRef.current = false;
+              }}
+            >
+              <ModeButton
+                active={mode === "screenshot"}
+                icon="camera.viewfinder"
+                label={t("Screenshot")}
+                onClick={() => switchMode("screenshot")}
+              />
+              <ModeButton
+                active={mode === "record"}
+                icon="record.circle"
+                label={t("Record")}
+                onClick={() => switchMode("record")}
+              />
+              <ModeButton
+                active={mode === "ocr"}
+                icon="text.viewfinder"
+                label={t("OCR")}
+                onClick={() => switchMode("ocr")}
+              />
+            </div>
+          )}
+          {!selection && (mode === "buddy" || mode !== "ocr" || !drag?.moved) && (
             <HintLabel
               text={
-                mode === "screenshot"
-                  ? t("Drag to choose a capture area   ·   Click a window   ·   Esc to cancel")
-                  : mode === "record"
-                    ? t("Drag to choose a recording area   ·   Click a window   ·   Esc to cancel")
-                    : t("Drag to choose text to recognize   ·   Esc to cancel")
+                mode === "buddy"
+                  ? "单击 WorkBuddy 的按钮，或拖拽框选   ·   Esc 取消"
+                  : mode === "screenshot"
+                    ? t("Drag to choose a capture area   ·   Click a window   ·   Esc to cancel")
+                    : mode === "record"
+                      ? t("Drag to choose a recording area   ·   Click a window   ·   Esc to cancel")
+                      : t("Drag to choose text to recognize   ·   Esc to cancel")
               }
               top={DEFAULT_HINT_TOP}
             />
@@ -1321,19 +1363,21 @@ export function OverlayWindow() {
       }}/>}
 
       {/* OCR states */}
-      {phase === "ocr-preparing" && <HintLabel text={t("Preparing Text…")} top={DEFAULT_HINT_TOP} />}
-      {phase === "ocr-recognizing" && <HintLabel text={t("Recognizing Text…")} top={DEFAULT_HINT_TOP} />}
+      {phase === "ocr-preparing" && <HintLabel text={mode === "buddy" ? "正在看这个区域…" : t("Preparing Text…")} top={DEFAULT_HINT_TOP} />}
+      {phase === "ocr-recognizing" && <HintLabel text={mode === "buddy" ? "正在识别并查知识库…" : t("Recognizing Text…")} top={DEFAULT_HINT_TOP} />}
 
       {/* Drag hint while creating a region (spec §3.2.5: shown when no
           toolbar exists yet and the user is dragging). */}
-      {phase === "selecting" && drag && drag.moved && (!selection || (mode === "ocr" && !resizeHandle && !moveDrag)) && (
+      {phase === "selecting" && drag && drag.moved && (!selection || ((mode === "ocr" || mode === "buddy") && !resizeHandle && !moveDrag)) && (
         <HintLabel
           text={
-            mode === "screenshot"
-              ? t("Release to show tools")
-              : mode === "record"
-                ? t("Release for recording settings")
-                : t("Release to recognize text")
+            mode === "buddy"
+              ? "松开即可识别"
+              : mode === "screenshot"
+                ? t("Release to show tools")
+                : mode === "record"
+                  ? t("Release for recording settings")
+                  : t("Release to recognize text")
           }
           top={DEFAULT_HINT_TOP}
         />

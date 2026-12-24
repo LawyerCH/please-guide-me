@@ -2088,6 +2088,18 @@ pub(crate) fn start_capture_with_mode(
     app: AppHandle,
     initial_mode: crate::state::CaptureMode,
 ) -> Result<CaptureContextDto, String> {
+    start_capture_with_mode_from(app, initial_mode, None)
+}
+
+/// `origin_override` lets floating helpers such as BuddyGuide report the app
+/// that was frontmost before their always-on-top ball took the click, so focus
+/// returns to that app instead of raising Kiri's library afterward.
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn start_capture_with_mode_from(
+    app: AppHandle,
+    initial_mode: crate::state::CaptureMode,
+    origin_override: Option<(u32, Option<String>)>,
+) -> Result<CaptureContextDto, String> {
     crate::scroll_capture::ensure_idle(&app)?;
     log::info!("start_capture: beginning capture flow");
     let state = app.state::<AppState>();
@@ -2163,11 +2175,18 @@ pub(crate) fn start_capture_with_mode(
         }
     }
 
-    let (pid, name) = platform::frontmost_application()
-        .map(|(pid, name)| (Some(pid), name))
-        .unwrap_or((None, None));
+    let (pid, name) = match origin_override {
+        Some((pid, name)) => (Some(pid), name),
+        None => platform::frontmost_application()
+            .map(|(pid, name)| (Some(pid), name))
+            .unwrap_or((None, None)),
+    };
     let was_kiri_frontmost = pid == Some(std::process::id());
-    let hidden_windows = hide_library_windows(&app)?;
+    let hidden_windows = if initial_mode == crate::state::CaptureMode::Buddy {
+        hide_buddy_capture_windows(&app)?
+    } else {
+        hide_library_windows(&app)?
+    };
 
     // Windows acknowledges the hide and flushes DWM instead of guessing how
     // long the native hide animation will take.
@@ -2490,6 +2509,28 @@ fn finish_frozen_capture(
     log::info!("start_capture: overlay window ready ({overlay_label})");
 
     Ok(context)
+}
+
+fn hide_buddy_capture_windows(app: &AppHandle) -> Result<Vec<String>, String> {
+    let mut hidden = Vec::new();
+    let Some(ball) = app.get_webview_window("buddy-ball") else {
+        return Ok(hidden);
+    };
+    if !ball.is_visible().unwrap_or(false) {
+        return Ok(hidden);
+    }
+    #[cfg(windows)]
+    let result = platform::windows::hide_window_for_capture(&ball);
+    #[cfg(not(windows))]
+    let result = ball.hide().map_err(anyhow::Error::from);
+    if let Err(error) = result {
+        let message = format!("Screen capture could not start: {error}");
+        log::error!("start_capture: hide buddy ball failed: {error:#}");
+        emit_error(app, message.clone(), None);
+        return Err(message);
+    }
+    hidden.push("buddy-ball".to_string());
+    Ok(hidden)
 }
 
 fn hide_library_windows(app: &AppHandle) -> Result<Vec<String>, String> {

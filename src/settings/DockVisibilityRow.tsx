@@ -67,7 +67,7 @@ export function DockVisibilityRow() {
           role="switch"
           className="kiri-settings-switch"
           aria-label={t("Show in Dock")}
-          aria-checked={status?.visible ?? true}
+          aria-checked={status?.visible ?? false}
           disabled={loading || busy || !status}
           onClick={() => void change()}
         >

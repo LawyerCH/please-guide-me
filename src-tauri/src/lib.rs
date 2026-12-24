@@ -3,6 +3,7 @@
 #![allow(non_camel_case_types)]
 #![allow(non_upper_case_globals)]
 
+mod buddy;
 mod capture;
 mod commands;
 mod batch_export;
@@ -82,9 +83,9 @@ pub fn run() {
                 !cwd.is_empty()
             );
             if handle_desktop_action(app, &args) || startup_settings::has_autostart_arg(&args) { return; }
-            if let Err(error) = show_library_window(app, "single-instance") {
-                log::error!("[single-instance] library reopen failed: {error}");
-            }
+            // Kiri already runs in the floating ball and menu bar. An ordinary
+            // second launch must not reveal the control panel on its own.
+            log::info!("[single-instance] already running; control panel stays hidden");
         }))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -154,13 +155,22 @@ pub fn run() {
             let options = state::load_recording_options(app.handle());
             *state.saved_recording_options.lock().unwrap() = options;
             app.manage(state);
+            app.manage(buddy::BuddyState::default());
             #[cfg(target_os = "linux")]
             app.manage(media_playback::MediaPlaybackServer::start(app.handle())?);
             app.manage(shortcut_settings::ShortcutBindings::new(
                 shortcut_settings::load(app.handle()),
             ));
             let launch_args = std::env::args().collect::<Vec<_>>();
-            if desktop_launch_opens_library(&launch_args)
+            // By default Kiri starts with only the floating ball and the
+            // menu-bar/tray icon. On macOS an explicitly enabled Dock icon
+            // restores the previous launch-to-library behaviour.
+            #[cfg(target_os = "macos")]
+            let launch_presents_library = dock_visible;
+            #[cfg(not(target_os = "macos"))]
+            let launch_presents_library = false;
+            if launch_presents_library
+                && desktop_launch_opens_library(&launch_args)
                 && !startup_settings::is_autostart_launch(&launch_args)
             {
                 show_library_window(app.handle(), "startup").map_err(anyhow::Error::msg)?;
@@ -181,6 +191,9 @@ pub fn run() {
             }
             #[cfg(not(target_os = "linux"))]
             install_tray(app.handle())?;
+            if let Err(error) = buddy::ensure_ball_window(app.handle()) {
+                log::error!("[buddy] ball window failed: {error}");
+            }
             handle_desktop_action(app.handle(), &launch_args);
             log::info!("[app] setup complete");
             Ok(())
@@ -318,6 +331,21 @@ pub fn run() {
             commands::import_media,
             commands::paste_clipboard_image,
             commands::start_capture,
+            buddy::buddy_start_capture,
+            buddy::buddy_show_result,
+            buddy::buddy_current_result,
+            buddy::buddy_remember_origin,
+            buddy::buddy_set_card_hit_rects,
+            buddy::buddy_sync_card_hit_test,
+            buddy::buddy_remember_ball_position,
+            buddy::buddy_remember_card_position,
+            buddy::buddy_sync_card_height,
+            buddy::buddy_speak,
+            buddy::buddy_stop_speaking,
+            buddy::buddy_close_card,
+            buddy::buddy_hide_ball,
+            buddy::buddy_show_ball_menu,
+            buddy::buddy_show_ball,
             commands::authorize_screenshot,
             commands::cancel_capture,
             commands::prepare_capture_annotation,
@@ -418,8 +446,10 @@ pub fn run() {
             if let tauri::RunEvent::Reopen { .. } = event {
                 // A system login event can target an already-running app.
                 // Only its explicit login-item marker suppresses presentation;
-                // ordinary Dock clicks still bring the library back.
+                // Dock clicks bring the library back only when the user opted
+                // into showing Kiri in the Dock.
                 if startup_settings::is_autostart_launch(&[]) { return; }
+                if !app.state::<dock_settings::DockSettings>().is_visible() { return; }
                 if let Err(error) = show_library_window(app, "dock-reopen") {
                     log::error!("[app] Dock reopen failed: {error}");
                 }
@@ -1054,9 +1084,10 @@ fn install_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
             }
             _ => {}
         });
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     {
-        // Keep right-click menus, but a completed left click opens the panel.
+        // Keep right-click menus, but a completed left click on the menu-bar /
+        // tray icon opens the control panel directly.
         // Use the existing serial presenter so tray callbacks never wait on WebView2.
         builder = builder.show_menu_on_left_click(false).on_tray_icon_event(|tray, event| {
             if tray_click_opens_library(&event) {
@@ -1077,7 +1108,7 @@ fn install_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 fn tray_click_opens_library(event: &tauri::tray::TrayIconEvent) -> bool {
     matches!(event, tauri::tray::TrayIconEvent::Click {
         button: tauri::tray::MouseButton::Left,

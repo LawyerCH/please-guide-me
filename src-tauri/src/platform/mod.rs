@@ -333,6 +333,19 @@ pub fn write_file_to_clipboard(path: &Path) -> Result<()> {
     }
 }
 
+/// Keeps a floating window below a native macOS context menu while it is open,
+/// then restores its normal always-on-top level. Other platforms place native
+/// popup menus above always-on-top windows already.
+pub fn set_window_below_popup_menu(window: &tauri::WebviewWindow, menu_open: bool) {
+    #[cfg(target_os = "macos")]
+    current::set_window_below_popup_menu(window, menu_open);
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (window, menu_open);
+    }
+}
+
 /// Shows a window without activating Kiri or moving keyboard focus to it.
 pub fn show_window_without_activation(
     app: &tauri::AppHandle,

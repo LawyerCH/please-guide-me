@@ -177,6 +177,7 @@ pub enum CaptureMode {
     Screenshot,
     Record,
     Ocr,
+    Buddy,
 }
 
 #[derive(Clone)]

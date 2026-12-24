@@ -1,4 +1,5 @@
-//! Optional macOS Dock presence. Native preference, separate from library data.
+//! Optional macOS Dock presence. Hidden by default so Kiri starts as a
+//! floating-ball and menu-bar app until the user opts into a Dock icon.
 #[cfg(any(target_os = "macos", test))]
 use std::io::Write;
 use std::{path::Path, sync::Mutex};
@@ -11,7 +12,7 @@ struct Preference {
 
 impl Default for Preference {
     fn default() -> Self {
-        Self { visible: true }
+        Self { visible: false }
     }
 }
 
@@ -30,6 +31,9 @@ impl DockSettings {
             #[cfg(target_os = "macos")]
             revision: 0,
         }))
+    }
+    pub fn is_visible(&self) -> bool {
+        self.0.lock().unwrap().visible
     }
 }
 
@@ -51,7 +55,7 @@ pub fn load(app: &AppHandle) -> bool {
     app.path()
         .app_config_dir()
         .map(|dir| load_at(&dir.join("dock-visibility.json")))
-        .unwrap_or(true)
+        .unwrap_or(false)
 }
 
 #[cfg(any(target_os = "macos", test))]
@@ -246,10 +250,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn missing_or_invalid_preference_preserves_the_visible_default() {
+    fn missing_or_invalid_preference_preserves_the_hidden_default() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("dock-visibility.json");
-        assert!(load_at(&path));
+        assert!(!load_at(&path));
         for invalid in [
             "broken",
             "{}",
@@ -257,7 +261,7 @@ mod tests {
             "{\"visible\":\"false\"}",
         ] {
             std::fs::write(&path, invalid).unwrap();
-            assert!(load_at(&path));
+            assert!(!load_at(&path));
         }
     }
 

@@ -14,8 +14,8 @@ use tauri::{AppHandle, Manager};
 
 use objc2_app_kit::{
     NSAccessibility, NSBackingStoreType, NSColor, NSEvent, NSEventMask, NSEventModifierFlags,
-    NSPanel, NSRunningApplication, NSScreenSaverWindowLevel, NSView, NSWindow,
-    NSWindowCollectionBehavior, NSWindowOrderingMode, NSWindowStyleMask, NSWorkspace,
+    NSPanel, NSPopUpMenuWindowLevel, NSRunningApplication, NSScreenSaverWindowLevel, NSView,
+    NSWindow, NSWindowCollectionBehavior, NSWindowOrderingMode, NSWindowStyleMask, NSWorkspace,
 };
 use objc2_core_foundation::kCFRunLoopDefaultMode;
 use objc2_foundation::{MainThreadMarker, NSArray, NSRect, NSString, NSURL};
@@ -233,6 +233,28 @@ pub(super) fn configure_transient_window(
             return;
         };
         apply_transient_window_policy(&window, ns_window, policy);
+    });
+}
+
+/// Native NSMenu popups live at `NSPopUpMenuWindowLevel` (101), below the
+/// screen-saver level used by the floating ball (1000). While a context menu
+/// is tracking, temporarily place the ball just below the popup so the menu
+/// is never painted underneath the ball; afterwards restore the original level
+/// without changing the window's visibility.
+pub(super) fn set_window_below_popup_menu(window: &tauri::WebviewWindow, menu_open: bool) {
+    let window = window.clone();
+    dispatch2::run_on_main(move |_main_thread| {
+        let Ok(ns_window) = window.ns_window() else {
+            return;
+        };
+        let Some(ns_window) = (unsafe { (ns_window as *mut NSWindow).as_ref() }) else {
+            return;
+        };
+        if menu_open {
+            ns_window.setLevel(NSPopUpMenuWindowLevel - 1);
+        } else {
+            ns_window.setLevel(NSScreenSaverWindowLevel);
+        }
     });
 }
 

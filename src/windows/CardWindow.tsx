@@ -14,10 +14,21 @@ interface BuddyEntryDto {
   tip: string;
 }
 
+interface BuddyPlatformDto {
+  known: boolean;
+  id: string | null;
+  name: string | null;
+  matchedBy: string | null;
+  appName: string | null;
+  appId: string | null;
+  windowTitle: string | null;
+}
+
 interface BuddyResultDto {
   found: boolean;
   confidence: number | null;
   entry: BuddyEntryDto | null;
+  platform: BuddyPlatformDto | null;
   ocrText: string;
   speech: string;
   sourceNote: string;
@@ -209,6 +220,14 @@ export function CardWindow() {
 
   const entry = result?.entry ?? null;
   const found = Boolean(result?.found && entry);
+  const platform = result?.platform ?? null;
+  const platformKnown = Boolean(platform?.known);
+  const platformName = platform?.name?.trim() || "WorkBuddy";
+  const detectedApp =
+    platform?.appName?.trim() || platform?.appId?.trim() || platform?.name?.trim() || "未知软件";
+  const appLabel = platformKnown ? platformName : detectedApp;
+  const headerApp =
+    result && appLabel && appLabel !== "指路球" ? `指路球 · ${appLabel}` : "指路球";
 
   return (
     <div className="buddy-card-root" ref={rootRef}>
@@ -259,6 +278,10 @@ export function CardWindow() {
         .bc-ocr span { display: block; font-size: 9.5px; font-weight: 700; color: #a8a29e; letter-spacing: .08em; margin-bottom: 2px; }
         .bc-unknown-title { margin: 10px 0 0; font-size: 19px; line-height: 1.3; font-weight: 750; color: #171412; }
         .bc-unknown-text { margin: 8px 0 0; font-size: 12.5px; line-height: 1.6; color: #44403c; }
+        .bc-context { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; background: #f7f6f3; border: 1px solid #efede8; border-radius: 9px; padding: 8px 10px; }
+        .bc-context div { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+        .bc-context span { flex: none; width: 64px; font-size: 9.5px; font-weight: 700; color: #a8a29e; letter-spacing: .08em; }
+        .bc-context b { font-size: 11.5px; font-weight: 600; color: #44403c; overflow-wrap: anywhere; }
         .bc-unknown-actions { display: flex; gap: 7px; margin-top: 12px; flex-wrap: wrap; }
         .bc-loading { min-height: 120px; display: flex; align-items: center; justify-content: center; color: #78716c; font-size: 12px; }
       `}</style>
@@ -274,7 +297,7 @@ export function CardWindow() {
               <circle cx="2.5" cy="12.5" r="1.2" /><circle cx="7.5" cy="12.5" r="1.2" />
             </svg>
             <span className="bc-mark" />
-            <span className="bc-app">指路球</span>
+            <span className="bc-app">{headerApp}</span>
             {result.confidence != null && <span className="bc-pill">知识库 {result.confidence}%</span>}
             <button type="button" className="bc-x" data-buddy-hit onClick={closeCard} title="关闭" aria-label="关闭">×</button>
           </div>
@@ -316,6 +339,29 @@ export function CardWindow() {
           {error && <div className="bc-error">{error}</div>}
           <div className="bc-source">{result.sourceNote}</div>
         </>
+      ) : platformKnown ? (
+        <>
+          <div className="bc-head" data-buddy-hit onPointerDown={startDrag} title="按住这里拖动面板">
+            <svg className="bc-grip" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">
+              <circle cx="2.5" cy="3.5" r="1.2" /><circle cx="7.5" cy="3.5" r="1.2" />
+              <circle cx="2.5" cy="8" r="1.2" /><circle cx="7.5" cy="8" r="1.2" />
+              <circle cx="2.5" cy="12.5" r="1.2" /><circle cx="7.5" cy="12.5" r="1.2" />
+            </svg>
+            <span className="bc-mark" />
+            <span className="bc-app">{headerApp}</span>
+            <span className="bc-pill warn">没认出来</span>
+            <button type="button" className="bc-x" data-buddy-hit onClick={closeCard} title="关闭" aria-label="关闭">×</button>
+          </div>
+          <h2 className="bc-unknown-title">这个区域我没认出来</h2>
+          <div className="bc-ocr"><span>看到的文字</span>{result.ocrText.trim() || "（没有识别到文字）"}</div>
+          <p className="bc-unknown-text">试试框住按钮上的文字再选一次；如果这个按钮确实在 {platformName} 里，把它截图发给我，我来补进知识库。</p>
+          <div className="bc-unknown-actions">
+            <button type="button" className="bc-btn primary" data-buddy-hit onClick={reselect}>重新选区</button>
+            <button type="button" className="bc-btn ghost" data-buddy-hit onClick={closeCard}>关闭</button>
+          </div>
+          {error && <div className="bc-error">{error}</div>}
+          <div className="bc-source">{result.sourceNote}</div>
+        </>
       ) : (
         <>
           <div className="bc-head" data-buddy-hit onPointerDown={startDrag} title="按住这里拖动面板">
@@ -325,13 +371,18 @@ export function CardWindow() {
               <circle cx="2.5" cy="12.5" r="1.2" /><circle cx="7.5" cy="12.5" r="1.2" />
             </svg>
             <span className="bc-mark" />
-            <span className="bc-app">指路球</span>
-            <span className="bc-pill warn">没认出来</span>
+            <span className="bc-app">{headerApp}</span>
+            <span className="bc-pill warn">尚未适配</span>
             <button type="button" className="bc-x" data-buddy-hit onClick={closeCard} title="关闭" aria-label="关闭">×</button>
           </div>
-          <h2 className="bc-unknown-title">这个区域我没认出来</h2>
-          <div className="bc-ocr"><span>看到的文字</span>{result.ocrText.trim() || "（没有识别到文字）"}</div>
-          <p className="bc-unknown-text">试试框住按钮上的文字再选一次；如果这个按钮确实在 WorkBuddy 里，把它截图发给我，我来补进知识库。</p>
+          <h2 className="bc-unknown-title">当前软件还没适配</h2>
+          <div className="bc-context">
+            <div><span>识别到的软件</span><b>{detectedApp}</b></div>
+            {platform?.windowTitle?.trim() && (
+              <div><span>窗口</span><b>{platform.windowTitle.trim()}</b></div>
+            )}
+          </div>
+          <p className="bc-unknown-text">目前只为 WorkBuddy 准备了按钮知识库，不会把这里的按钮硬套成 WorkBuddy 的知识。想支持这个软件的话，把界面截图和想解释的按钮发给我。</p>
           <div className="bc-unknown-actions">
             <button type="button" className="bc-btn primary" data-buddy-hit onClick={reselect}>重新选区</button>
             <button type="button" className="bc-btn ghost" data-buddy-hit onClick={closeCard}>关闭</button>

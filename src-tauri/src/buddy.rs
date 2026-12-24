@@ -1,5 +1,5 @@
 use std::process::Child;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
 use tauri::{
@@ -9,21 +9,48 @@ use tauri::{
 };
 
 use crate::commands::RectDto;
-use crate::platform::{self, TransientWindowRole};
+use crate::core::key_combo::{format_key_combo, KeyPlatform, KeyStroke};
+use crate::platform::{self, ApplicationContext, KeyMonitorHandle, TransientWindowRole};
 use crate::state::CaptureMode;
 
 const KNOWLEDGE: &str = include_str!("../buddy/workbuddy.json");
+const PLATFORM_REGISTRY: &str = include_str!("../buddy/platforms.json");
 const MATCH_THRESHOLD: f64 = 0.80;
 const CARD_WIDTH: f64 = 388.0;
 const CARD_HEIGHT: f64 = 560.0;
 const BALL_SIZE: f64 = 80.0;
 const HIT_PADDING: f64 = 6.0;
+const BALL_MENU_CANCEL_ARMED: &str = "buddy-ball-cancel-armed";
 const BALL_MENU_OPEN_LIBRARY: &str = "buddy-ball-open-library";
 const BALL_MENU_HIDE_BALL: &str = "buddy-ball-hide";
 
 #[derive(Deserialize)]
 struct KnowledgeBase {
     entries: Vec<KnowledgeEntry>,
+}
+
+#[derive(Deserialize)]
+struct PlatformRegistry {
+    platforms: Vec<PlatformAdapter>,
+}
+
+#[derive(Deserialize, Clone)]
+struct PlatformAdapter {
+    id: String,
+    name: String,
+    #[serde(default)]
+    bundle_ids: Vec<String>,
+    #[serde(default)]
+    exe_names: Vec<String>,
+    #[serde(default)]
+    app_names: Vec<String>,
+    #[serde(default)]
+    host_bundle_ids: Vec<String>,
+    #[serde(default)]
+    host_app_names: Vec<String>,
+    #[serde(default)]
+    window_title_contains: Vec<String>,
+    knowledge: String,
 }
 
 #[derive(Deserialize, Clone)]
@@ -50,12 +77,25 @@ pub struct BuddyEntryDto {
     tip: String,
 }
 
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct BuddyPlatformDto {
+    pub known: bool,
+    pub id: Option<String>,
+    pub name: Option<String>,
+    pub matched_by: Option<String>,
+    pub app_name: Option<String>,
+    pub app_id: Option<String>,
+    pub window_title: Option<String>,
+}
+
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct BuddyResultDto {
     pub found: bool,
     pub confidence: Option<u8>,
     pub entry: Option<BuddyEntryDto>,
+    pub platform: BuddyPlatformDto,
     pub ocr_text: String,
     pub speech: String,
     pub source_note: String,
@@ -68,6 +108,13 @@ pub struct BuddyState {
     speech: Mutex<Option<Child>>,
     hit_rects: Mutex<Vec<RectDto>>,
     origin: Mutex<Option<(u32, Option<String>)>>,
+    /// First click arms BuddyGuide without freezing the screen; the next click
+    /// (or a card rescan) enters capture after recording the target application.
+    armed: Mutex<bool>,
+    /// Frontmost application and window at the moment the screen was frozen.
+    target: Mutex<Option<ApplicationContext>>,
+    /// Best-effort global Escape listener while armed.
+    escape_monitor: Mutex<Option<Box<dyn KeyMonitorHandle + Send>>>,
     /// Set once the user drags the card; cleared only when the app restarts.
     manual_position: Mutex<Option<(f64, f64)>>,
     /// Set once the user drags the floating ball; cleared only when the app restarts.
@@ -120,8 +167,186 @@ fn clear_card_hit_rects(app: &AppHandle) {
     }
 }
 
+#[cfg(test)]
 fn load_knowledge() -> Result<KnowledgeBase, String> {
     serde_json::from_str(KNOWLEDGE).map_err(|error| format!("BuddyGuide 知识库格式错误：{error}"))
+}
+
+fn load_platforms() -> Result<PlatformRegistry, String> {
+    serde_json::from_str(PLATFORM_REGISTRY)
+        .map_err(|error| format!("BuddyGuide 平台适配器格式错误：{error}"))
+}
+
+fn knowledge_for_adapter(adapter: &PlatformAdapter) -> Result<KnowledgeBase, String> {
+    let source = match adapter.knowledge.as_str() {
+        "workbuddy.json" => KNOWLEDGE,
+        other => {
+            return Err(format!(
+                "BuddyGuide 平台 {} 的知识库 {} 未内置",
+                adapter.id, other
+            ))
+        }
+    };
+    serde_json::from_str(source)
+        .map_err(|error| format!("BuddyGuide 知识库格式错误：{error}"))
+}
+
+fn eq_text(left: &str, right: &str) -> bool {
+    left.trim().eq_ignore_ascii_case(right.trim())
+}
+
+fn contains_text(haystack: &str, needle: &str) -> bool {
+    haystack.to_lowercase().contains(&needle.to_lowercase())
+}
+
+fn truncate_label(text: &str, max_chars: usize) -> String {
+    let trimmed = text.trim();
+    if trimmed.chars().count() <= max_chars {
+        return trimmed.to_string();
+    }
+    let mut truncated: String = trimmed.chars().take(max_chars).collect();
+    truncated.push('…');
+    truncated
+}
+
+/// Resolve the frontmost application against the platform adapter registry.
+/// Exact application identity always wins; window-title matching only applies
+/// to known browser hosts (or when the platform exposes no application id).
+fn resolve_platform(
+    context: Option<&ApplicationContext>,
+) -> Result<(BuddyPlatformDto, Option<PlatformAdapter>), String> {
+    let registry = load_platforms()?;
+    let Some(context) = context else {
+        return Ok((
+            BuddyPlatformDto {
+                known: false,
+                id: None,
+                name: None,
+                matched_by: None,
+                app_name: None,
+                app_id: None,
+                window_title: None,
+            },
+            None,
+        ));
+    };
+    let app_id = context.bundle_id.as_deref();
+    let app_name = context.name.as_deref();
+    let title = context.window_title.as_deref();
+
+    let mut matched: Option<(&PlatformAdapter, &'static str)> = None;
+
+    if let Some(app_id) = app_id {
+        'identity: for adapter in &registry.platforms {
+            for candidate in adapter.bundle_ids.iter().chain(adapter.exe_names.iter()) {
+                if eq_text(app_id, candidate) {
+                    matched = Some((adapter, "app_id"));
+                    break 'identity;
+                }
+            }
+        }
+    }
+
+    if matched.is_none() {
+        if let Some(app_name) = app_name {
+            for adapter in &registry.platforms {
+                if adapter
+                    .app_names
+                    .iter()
+                    .any(|candidate| eq_text(app_name, candidate))
+                {
+                    matched = Some((adapter, "app_name"));
+                    break;
+                }
+            }
+        }
+    }
+
+    if matched.is_none() {
+        if let Some(title) = title {
+            let no_app_identity = app_id.is_none() && app_name.is_none();
+            let is_host = no_app_identity
+                || app_id.is_some_and(|id| {
+                    registry.platforms.iter().any(|adapter| {
+                        adapter
+                            .host_bundle_ids
+                            .iter()
+                            .any(|host| eq_text(id, host))
+                    })
+                })
+                || app_name.is_some_and(|name| {
+                    registry.platforms.iter().any(|adapter| {
+                        adapter
+                            .host_app_names
+                            .iter()
+                            .any(|host| eq_text(name, host))
+                    })
+                });
+            if is_host {
+                for adapter in &registry.platforms {
+                    if adapter
+                        .window_title_contains
+                        .iter()
+                        .any(|pattern| !pattern.trim().is_empty() && contains_text(title, pattern))
+                    {
+                        matched = Some((adapter, "window_title"));
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    let (adapter, matched_by) = match matched {
+        Some((adapter, matched_by)) => (Some(adapter.clone()), Some(matched_by.to_string())),
+        None => (None, None),
+    };
+    let platform = BuddyPlatformDto {
+        known: adapter.is_some(),
+        id: adapter.as_ref().map(|adapter| adapter.id.clone()),
+        name: adapter.as_ref().map(|adapter| adapter.name.clone()),
+        matched_by,
+        app_name: context.name.clone(),
+        app_id: context.bundle_id.clone(),
+        window_title: context.window_title.clone(),
+    };
+    Ok((platform, adapter))
+}
+
+fn unknown_platform_result(ocr_text: &str, platform: &BuddyPlatformDto) -> BuddyResultDto {
+    let app_label = platform
+        .app_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .or_else(|| {
+            platform
+                .app_id
+                .as_deref()
+                .map(str::trim)
+                .filter(|id| !id.is_empty())
+        })
+        .unwrap_or("未知软件");
+    let mut source_note = format!("当前软件：{app_label}");
+    if let Some(title) = platform
+        .window_title
+        .as_deref()
+        .map(str::trim)
+        .filter(|title| !title.is_empty())
+    {
+        source_note.push_str(&format!(" · 窗口「{}」", truncate_label(title, 36)));
+    }
+    source_note.push_str(" · 尚未适配");
+    BuddyResultDto {
+        found: false,
+        confidence: None,
+        entry: None,
+        platform: platform.clone(),
+        ocr_text: ocr_text.to_string(),
+        speech: format!("当前软件 {app_label} 还没有适配，我没有套用 WorkBuddy 的知识库。"),
+        source_note,
+        matched_keyword: None,
+    }
 }
 
 fn normalize(input: &str) -> String {
@@ -132,8 +357,16 @@ fn normalize(input: &str) -> String {
         .collect()
 }
 
-fn match_result(ocr_text: &str) -> Result<BuddyResultDto, String> {
-    let knowledge = load_knowledge()?;
+fn match_result(
+    ocr_text: &str,
+    platform: &BuddyPlatformDto,
+    adapter: Option<&PlatformAdapter>,
+) -> Result<BuddyResultDto, String> {
+    let Some(adapter) = adapter.filter(|_| platform.known) else {
+        return Ok(unknown_platform_result(ocr_text, platform));
+    };
+    let platform_name = platform.name.as_deref().unwrap_or(&adapter.name).to_string();
+    let knowledge = knowledge_for_adapter(adapter)?;
     let normalized_text = normalize(ocr_text);
     let text_len = normalized_text.chars().count().max(1) as f64;
     let mut best: Option<(&KnowledgeEntry, f64, String)> = None;
@@ -182,12 +415,13 @@ fn match_result(ocr_text: &str) -> Result<BuddyResultDto, String> {
             found: false,
             confidence: None,
             entry: None,
+            platform: platform.clone(),
             ocr_text: ocr_text.to_string(),
             speech: format!(
                 "我没有认出这个区域。读到的文字是：{}。试试框住按钮上的文字再选一次。",
                 ocr_text.trim()
             ),
-            source_note: "知识库未命中".to_string(),
+            source_note: format!("{platform_name} 知识库未命中"),
             matched_keyword: None,
         });
     };
@@ -220,9 +454,12 @@ fn match_result(ocr_text: &str) -> Result<BuddyResultDto, String> {
         found: true,
         confidence: Some(confidence),
         entry: Some(entry_dto),
+        platform: platform.clone(),
         ocr_text: ocr_text.to_string(),
         speech,
-        source_note: format!("来自知识库整理（WorkBuddy 5.13.2）· 命中「{keyword}」"),
+        source_note: format!(
+            "来自 {platform_name} 知识库整理（WorkBuddy 5.13.2）· 命中「{keyword}」"
+        ),
         matched_keyword: Some(keyword),
     })
 }
@@ -232,6 +469,154 @@ fn stop_speech_internal(state: &BuddyState) {
         if let Some(mut child) = speech.take() {
             let _ = child.kill();
             let _ = child.wait();
+        }
+    }
+}
+
+fn emit_armed(app: &AppHandle, armed: bool) {
+    let _ = app.emit_to("buddy-ball", "buddy-armed", armed);
+}
+
+fn hide_card_for_capture(app: &AppHandle) {
+    stop_speech_internal(&app.state::<BuddyState>());
+    if let Some(card) = app.get_webview_window("buddy-card") {
+        let _ = card.hide();
+        // Flush the hide before the display freeze so the card never gets baked into the frozen backdrop.
+        if card.is_visible().unwrap_or(false) {
+            log::warn!("[buddy] card is still visible after hide request");
+        }
+    }
+}
+
+/// Arm or disarm the two-step capture. Arming hides any card and installs a
+/// best-effort global Escape listener; disarming tears that listener down.
+fn set_armed(app: &AppHandle, armed: bool) -> Result<bool, String> {
+    let previous = {
+        let state = app.state::<BuddyState>();
+        let mut guard = state
+            .armed
+            .lock()
+            .map_err(|_| "BuddyGuide 待命状态不可用".to_string())?;
+        let previous = *guard;
+        *guard = armed;
+        previous
+    };
+    if previous == armed {
+        if !armed {
+            let stale = app
+                .state::<BuddyState>()
+                .escape_monitor
+                .lock()
+                .ok()
+                .and_then(|mut monitor| monitor.take());
+            drop(stale);
+        }
+        emit_armed(app, armed);
+        return Ok(armed);
+    }
+
+    let old_monitor = if !armed {
+        app.state::<BuddyState>()
+            .escape_monitor
+            .lock()
+            .ok()
+            .and_then(|mut monitor| monitor.take())
+    } else {
+        None
+    };
+    drop(old_monitor);
+
+    if armed {
+        hide_card_for_capture(app);
+        let app_for_escape = app.clone();
+        let callback: Arc<dyn Fn(KeyStroke) + Send + Sync> = Arc::new(move |stroke| {
+            if format_key_combo(&stroke, KeyPlatform::current()) == "Esc" {
+                if let Err(error) = set_armed(&app_for_escape, false) {
+                    log::warn!("[buddy] failed to cancel armed state: {error}");
+                }
+            }
+        });
+        match platform::start_key_monitor(callback) {
+            Ok(monitor) => {
+                let still_armed = app
+                    .state::<BuddyState>()
+                    .armed
+                    .lock()
+                    .map(|armed| *armed)
+                    .unwrap_or(false);
+                if still_armed {
+                    if let Ok(mut guard) = app.state::<BuddyState>().escape_monitor.lock() {
+                        *guard = Some(monitor);
+                    }
+                } else {
+                    drop(monitor);
+                }
+            }
+            Err(error) => {
+                // Escape is a convenience; right-click still cancels when the
+                // global monitor is unavailable.
+                log::warn!("[buddy] armed Escape monitor unavailable: {error}");
+            }
+        }
+    }
+
+    emit_armed(app, armed);
+    log::info!("[buddy] armed={armed}");
+    Ok(armed)
+}
+
+fn freeze_and_start_capture(app: &AppHandle) -> Result<(), String> {
+    let _ = set_armed(app, false);
+    hide_card_for_capture(app);
+    #[cfg(target_os = "linux")]
+    {
+        return Err("BuddyGuide 目前仅支持 macOS 和 Windows".to_string());
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let context = platform::frontmost_application_context();
+        if let Some(context) = context.as_ref() {
+            log::info!(
+                "[buddy] target app pid={} name={:?} app_id={:?} window={:?}",
+                context.pid,
+                context.name,
+                context.bundle_id,
+                context.window_title
+            );
+        } else {
+            log::warn!("[buddy] no frontmost application context at freeze");
+        }
+        let origin = context
+            .as_ref()
+            .map(|context| (context.pid, context.name.clone()))
+            .or_else(|| {
+                app.state::<BuddyState>()
+                    .origin
+                    .lock()
+                    .ok()
+                    .and_then(|origin| origin.clone())
+            });
+        {
+            let state = app.state::<BuddyState>();
+            let mut target = state
+                .target
+                .lock()
+                .map_err(|_| "BuddyGuide 目标软件状态不可用".to_string())?;
+            *target = context;
+        }
+        match crate::commands::start_capture_with_mode_from(app.clone(), CaptureMode::Buddy, origin)
+        {
+            Ok(_) => Ok(()),
+            Err(error) => {
+                if app.get_webview_window("buddy-card").is_some() {
+                    platform::show_window_without_activation(
+                        app,
+                        "buddy-card",
+                        TransientWindowRole::CompletionFeedback,
+                    );
+                }
+                Err(error)
+            }
         }
     }
 }
@@ -288,7 +673,13 @@ fn create_ball_window(app: &AppHandle) -> Result<(), String> {
     .build()
     .map_err(|error| format!("Could not create BuddyGuide ball: {error}"))?;
     window.on_menu_event(|window, event| match event.id().as_ref() {
+        BALL_MENU_CANCEL_ARMED => {
+            if let Err(error) = set_armed(window.app_handle(), false) {
+                log::error!("[buddy] cancel armed failed: {error}");
+            }
+        }
         BALL_MENU_OPEN_LIBRARY => {
+            let _ = set_armed(window.app_handle(), false);
             if let Err(error) =
                 crate::show_library_window(window.app_handle(), "buddy-ball-menu")
             {
@@ -296,6 +687,7 @@ fn create_ball_window(app: &AppHandle) -> Result<(), String> {
             }
         }
         BALL_MENU_HIDE_BALL => {
+            let _ = set_armed(window.app_handle(), false);
             if let Err(error) = window.hide() {
                 log::error!("[buddy] hide ball failed: {error}");
             }
@@ -329,6 +721,7 @@ pub fn buddy_show_ball(app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 pub fn buddy_hide_ball(app: AppHandle) -> Result<(), String> {
+    let _ = set_armed(&app, false);
     if let Some(ball) = app.get_webview_window("buddy-ball") {
         ball.hide().map_err(|error| error.to_string())?;
     }
@@ -340,6 +733,12 @@ pub fn buddy_show_ball_menu(app: AppHandle) -> Result<(), String> {
     let Some(ball) = app.get_webview_window("buddy-ball") else {
         return Ok(());
     };
+    let armed = app
+        .state::<BuddyState>()
+        .armed
+        .lock()
+        .map(|armed| *armed)
+        .unwrap_or(false);
     let open_library = MenuItem::with_id(
         &app,
         BALL_MENU_OPEN_LIBRARY,
@@ -351,12 +750,28 @@ pub fn buddy_show_ball_menu(app: AppHandle) -> Result<(), String> {
     let hide_ball =
         MenuItem::with_id(&app, BALL_MENU_HIDE_BALL, "隐藏悬浮球", true, None::<&str>)
             .map_err(|error| error.to_string())?;
-    let menu = Menu::with_items(&app, &[&open_library, &hide_ball])
-        .map_err(|error| error.to_string())?;
-    // Open above the ball instead of at the pointer, otherwise the two-item
-    // menu covers the top half of the 80pt ball. Position is relative to the
-    // ball window's top-left corner; right edges align with an 8pt gap.
-    let menu_position = LogicalPosition::new(-32.0, -66.0);
+    let cancel_armed = if armed {
+        Some(
+            MenuItem::with_id(&app, BALL_MENU_CANCEL_ARMED, "取消待命", true, None::<&str>)
+                .map_err(|error| error.to_string())?,
+        )
+    } else {
+        None
+    };
+    let menu = if let Some(cancel) = cancel_armed.as_ref() {
+        Menu::with_items(&app, &[cancel, &open_library, &hide_ball])
+    } else {
+        Menu::with_items(&app, &[&open_library, &hide_ball])
+    }
+    .map_err(|error| error.to_string())?;
+    // Open above the ball instead of at the pointer, otherwise the menu covers
+    // the top half of the 80pt ball. Position is relative to the ball window's
+    // top-left corner; right edges align with an 8pt gap.
+    let menu_position = if cancel_armed.is_some() {
+        LogicalPosition::new(-32.0, -88.0)
+    } else {
+        LogicalPosition::new(-32.0, -66.0)
+    };
     platform::set_window_below_popup_menu(&ball, true);
     let result = ball
         .popup_menu_at(&menu, menu_position)
@@ -365,43 +780,40 @@ pub fn buddy_show_ball_menu(app: AppHandle) -> Result<(), String> {
     result
 }
 
+/// A tap on the floating ball arms first; the next tap freezes the screen and
+/// enters region selection. A drag never reaches this command.
+#[tauri::command]
+pub fn buddy_ball_tap(app: AppHandle) -> Result<bool, String> {
+    let armed = {
+        let state = app.state::<BuddyState>();
+        let value = *state
+            .armed
+            .lock()
+            .map_err(|_| "BuddyGuide 待命状态不可用".to_string())?;
+        value
+    };
+    if armed {
+        freeze_and_start_capture(&app)?;
+        Ok(false)
+    } else {
+        set_armed(&app, true)
+    }
+}
+
+#[tauri::command]
+pub fn buddy_is_armed(app: AppHandle) -> bool {
+    app.state::<BuddyState>()
+        .armed
+        .lock()
+        .map(|armed| *armed)
+        .unwrap_or(false)
+}
+
+/// Re-select from a visible card without another arming click: freeze the
+/// current screen and re-read the target application immediately.
 #[tauri::command]
 pub fn buddy_start_capture(app: AppHandle) -> Result<(), String> {
-    stop_speech_internal(&app.state::<BuddyState>());
-    let existing_card = app.get_webview_window("buddy-card");
-    if let Some(card) = existing_card.as_ref() {
-        let _ = card.hide();
-        // Flush the hide before the display freeze so the card never gets baked into the frozen backdrop.
-        if card.is_visible().unwrap_or(false) {
-            log::warn!("[buddy] card is still visible after hide request");
-        }
-    }
-    #[cfg(target_os = "linux")]
-    {
-        return Err("BuddyGuide 目前仅支持 macOS 和 Windows".to_string());
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let origin = app
-            .state::<BuddyState>()
-            .origin
-            .lock()
-            .ok()
-            .and_then(|origin| origin.clone());
-        match crate::commands::start_capture_with_mode_from(app.clone(), CaptureMode::Buddy, origin) {
-            Ok(_) => Ok(()),
-            Err(error) => {
-                if existing_card.is_some() {
-                    platform::show_window_without_activation(
-                        &app,
-                        "buddy-card",
-                        TransientWindowRole::CompletionFeedback,
-                    );
-                }
-                Err(error)
-            }
-        }
-    }
+    freeze_and_start_capture(&app)
 }
 
 fn default_card_origin(app: &AppHandle) -> Result<(f64, f64), String> {
@@ -525,7 +937,26 @@ pub fn buddy_show_result(
     if window.label() != "overlay" {
         return Err("BuddyGuide 只能从选区窗口调用".to_string());
     }
-    let result = match_result(&text)?;
+    let target = {
+        let state = app.state::<BuddyState>();
+        let value = state
+            .target
+            .lock()
+            .map_err(|_| "BuddyGuide 目标软件状态不可用".to_string())?
+            .clone();
+        value
+    };
+    let (platform, adapter) = resolve_platform(target.as_ref())?;
+    log::info!(
+        "[buddy] result platform known={} id={:?} app={:?} app_id={:?} title={:?} matched_by={:?}",
+        platform.known,
+        platform.id,
+        platform.app_name,
+        platform.app_id,
+        platform.window_title,
+        platform.matched_by
+    );
+    let result = match_result(&text, &platform, adapter.as_ref())?;
     {
         let state = app.state::<BuddyState>();
         *state
@@ -760,6 +1191,29 @@ pub fn buddy_close_card(app: AppHandle, window: WebviewWindow) -> Result<(), Str
 mod tests {
     use super::*;
 
+    fn workbuddy_context(
+        name: Option<&str>,
+        bundle_id: Option<&str>,
+        window_title: Option<&str>,
+    ) -> ApplicationContext {
+        ApplicationContext {
+            pid: 4242,
+            name: name.map(str::to_string),
+            bundle_id: bundle_id.map(str::to_string),
+            window_title: window_title.map(str::to_string),
+        }
+    }
+
+    fn match_workbuddy(text: &str) -> BuddyResultDto {
+        let context = workbuddy_context(
+            Some("WorkBuddy"),
+            Some("com.tencent.workbuddy.mac"),
+            Some("WorkBuddy"),
+        );
+        let (platform, adapter) = resolve_platform(Some(&context)).expect("platform");
+        match_result(text, &platform, adapter.as_ref()).expect("result")
+    }
+
     #[test]
     fn knowledge_base_is_valid() {
         let knowledge = load_knowledge().expect("valid knowledge base");
@@ -773,25 +1227,105 @@ mod tests {
     }
 
     #[test]
+    fn platform_registry_is_valid() {
+        let registry = load_platforms().expect("valid platform registry");
+        assert!(!registry.platforms.is_empty());
+        for adapter in &registry.platforms {
+            assert!(!adapter.id.is_empty());
+            assert!(!adapter.name.is_empty());
+            assert!(!adapter.bundle_ids.is_empty() || !adapter.exe_names.is_empty());
+            knowledge_for_adapter(adapter).expect("bundled knowledge base");
+        }
+    }
+
+    #[test]
+    fn matches_native_workbuddy_by_bundle_id() {
+        let context = workbuddy_context(
+            Some("WorkBuddy"),
+            Some("com.tencent.workbuddy.mac"),
+            Some("随便一个窗口标题"),
+        );
+        let (platform, adapter) = resolve_platform(Some(&context)).expect("platform");
+        assert!(platform.known);
+        assert_eq!(platform.id.as_deref(), Some("workbuddy"));
+        assert_eq!(platform.matched_by.as_deref(), Some("app_id"));
+        let result = match_result("定时任务", &platform, adapter.as_ref()).expect("result");
+        assert!(result.found);
+        assert_eq!(result.entry.expect("entry").title, "定时任务");
+    }
+
+    #[test]
+    fn matches_browser_hosted_workbuddy_by_window_title() {
+        let context = workbuddy_context(
+            Some("Google Chrome"),
+            Some("com.google.Chrome"),
+            Some("WorkBuddy - 你的工作搭子"),
+        );
+        let (platform, adapter) = resolve_platform(Some(&context)).expect("platform");
+        assert!(platform.known);
+        assert_eq!(platform.id.as_deref(), Some("workbuddy"));
+        assert_eq!(platform.matched_by.as_deref(), Some("window_title"));
+        let result = match_result("定时任务", &platform, adapter.as_ref()).expect("result");
+        assert!(result.found);
+    }
+
+    #[test]
+    fn unrelated_browser_page_does_not_match_platform() {
+        let context = workbuddy_context(
+            Some("Google Chrome"),
+            Some("com.google.Chrome"),
+            Some("谷歌搜索 - 国内版 Bing"),
+        );
+        let (platform, adapter) = resolve_platform(Some(&context)).expect("platform");
+        assert!(!platform.known);
+        assert!(adapter.is_none());
+        let result = match_result("定时任务", &platform, adapter.as_ref()).expect("result");
+        assert!(!result.found);
+        assert!(result.entry.is_none());
+        assert!(!result.platform.known);
+        assert!(result.speech.contains("还没有适配"));
+        assert!(result.source_note.contains("尚未适配"));
+    }
+
+    #[test]
+    fn unknown_software_never_gets_workbuddy_knowledge() {
+        let context = workbuddy_context(
+            Some("备忘录"),
+            Some("com.apple.Notes"),
+            Some("WorkBuddy 笔记"),
+        );
+        let (platform, adapter) = resolve_platform(Some(&context)).expect("platform");
+        assert!(!platform.known, "a non-host app title must not match WorkBuddy");
+        let result = match_result("定时任务", &platform, adapter.as_ref()).expect("result");
+        assert!(!result.found);
+        assert!(result.entry.is_none());
+        assert!(result.confidence.is_none());
+        assert_eq!(result.platform.app_name.as_deref(), Some("备忘录"));
+        assert!(result.source_note.contains("尚未适配"));
+    }
+
+    #[test]
     fn matches_exact_title() {
-        let result = match_result("定时任务").expect("result");
+        let result = match_workbuddy("定时任务");
         assert!(result.found);
         assert_eq!(result.entry.expect("entry").title, "定时任务");
         assert_eq!(result.confidence, Some(96));
+        assert!(result.platform.known);
     }
 
     #[test]
     fn matches_keyword_with_extra_ocr_text() {
-        let result = match_result("助理 BETA").expect("result");
+        let result = match_workbuddy("助理 BETA");
         assert!(result.found);
         assert_eq!(result.entry.expect("entry").title, "助理");
     }
 
     #[test]
-    fn returns_unknown_for_unrelated_text() {
-        let result = match_result("今天天气不错").expect("result");
+    fn returns_unknown_for_unrelated_text_in_known_platform() {
+        let result = match_workbuddy("今天天气不错");
         assert!(!result.found);
         assert!(result.entry.is_none());
+        assert!(result.platform.known);
         assert!(result.speech.contains("没有认出"));
     }
 
@@ -808,7 +1342,7 @@ mod tests {
             ("零基础考公每日学习计划", "示例问题"),
         ];
         for (ocr_text, expected_title) in cases {
-            let result = match_result(ocr_text).expect("result");
+            let result = match_workbuddy(ocr_text);
             assert!(result.found, "expected match for {ocr_text}");
             assert_eq!(result.entry.expect("entry").title, expected_title);
         }

@@ -18,6 +18,11 @@ use objc2_app_kit::{
     NSWindow, NSWindowCollectionBehavior, NSWindowOrderingMode, NSWindowStyleMask, NSWorkspace,
 };
 use objc2_core_foundation::kCFRunLoopDefaultMode;
+use objc2_core_foundation::{CFDictionary, CFNumber, CFString, CFType};
+use objc2_core_graphics::{
+    kCGWindowAlpha, kCGWindowLayer, kCGWindowName, kCGWindowOwnerName, kCGWindowOwnerPID,
+    CGWindowListCopyWindowInfo, CGWindowListOption,
+};
 use objc2_foundation::{MainThreadMarker, NSArray, NSRect, NSString, NSURL};
 
 use super::{ClickMonitorHandle, KeyMonitorHandle, MicrophoneAccess, TransientWindowPolicy};
@@ -298,6 +303,100 @@ pub fn frontmost_application() -> Option<(u32, Option<String>)> {
     let pid = app.processIdentifier() as u32;
     let name = app.localizedName().map(|name| name.to_string());
     Some((pid, name))
+}
+
+/// The application the user is actually looking at, even when clicking Kiri's
+/// floating ball briefly makes Kiri itself the active accessory app. Kiri's
+/// own overlays sit above normal windows, so `NSWorkspace.frontmostApplication`
+/// can point at Kiri while another app is still the one underneath. Instead,
+/// walk the on-screen windows from front to back and take the first normal
+/// layer-0 window owned by another process.
+pub fn frontmost_application_context() -> Option<super::ApplicationContext> {
+    let windows = CGWindowListCopyWindowInfo(
+        CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements,
+        0,
+    )?;
+    let windows = unsafe { windows.cast_unchecked::<CFType>() };
+    let self_pid = std::process::id() as i64;
+    let mut target: Option<(u32, Option<String>)> = None;
+    let mut title: Option<String> = None;
+    for entry in windows.iter() {
+        let Some(info) = entry.downcast_ref::<CFDictionary>() else {
+            continue;
+        };
+        let info = unsafe { info.cast_unchecked::<CFString, CFType>() };
+        let owner_pid = info
+            .get(unsafe { kCGWindowOwnerPID })
+            .and_then(|value| value.downcast_ref::<CFNumber>()?.as_i64());
+        let Some(owner_pid) = owner_pid else {
+            continue;
+        };
+        if owner_pid == self_pid {
+            continue;
+        }
+        let layer = info
+            .get(unsafe { kCGWindowLayer })
+            .and_then(|value| value.downcast_ref::<CFNumber>()?.as_i64())
+            .unwrap_or(0);
+        if layer != 0 {
+            continue;
+        }
+        let alpha = info
+            .get(unsafe { kCGWindowAlpha })
+            .and_then(|value| value.downcast_ref::<CFNumber>()?.as_f64())
+            .unwrap_or(1.0);
+        if alpha <= 0.0 {
+            continue;
+        }
+        let owner_name = info
+            .get(unsafe { kCGWindowOwnerName })
+            .and_then(|value| {
+                let name = value.downcast_ref::<CFString>()?;
+                Some(name.to_string())
+            });
+        let window_title = info
+            .get(unsafe { kCGWindowName })
+            .and_then(|value| {
+                let name = value.downcast_ref::<CFString>()?;
+                Some(name.to_string())
+            })
+            .map(|title| title.trim().to_string())
+            .filter(|title| !title.is_empty());
+        match &target {
+            None => {
+                target = Some((owner_pid as u32, owner_name));
+                title = window_title;
+            }
+            Some((pid, _)) if *pid == owner_pid as u32 => {
+                if title.is_none() {
+                    title = window_title;
+                }
+            }
+            Some(_) => {}
+        }
+    }
+    let (pid, owner_name) = target?;
+    let (name, bundle_id) = resolve_application(pid, owner_name);
+    Some(super::ApplicationContext {
+        pid,
+        name,
+        bundle_id,
+        window_title: title,
+    })
+}
+
+fn resolve_application(pid: u32, owner_name: Option<String>) -> (Option<String>, Option<String>) {
+    match NSRunningApplication::runningApplicationWithProcessIdentifier(pid as i32) {
+        Some(app) => {
+            let name = app
+                .localizedName()
+                .map(|name| name.to_string())
+                .or(owner_name);
+            let bundle_id = app.bundleIdentifier().map(|id| id.to_string());
+            (name, bundle_id)
+        }
+        None => (owner_name, None),
+    }
 }
 
 pub fn mic_supported() -> bool {

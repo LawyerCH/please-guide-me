@@ -418,6 +418,16 @@ pub fn frontmost_application() -> Option<(u32, Option<String>)> {
     Some((pid, name))
 }
 
+pub fn frontmost_application_context() -> Option<super::ApplicationContext> {
+    let (pid, name) = frontmost_application()?;
+    Some(super::ApplicationContext {
+        pid,
+        name,
+        bundle_id: None,
+        window_title: None,
+    })
+}
+
 pub fn activate_application(pid: u32) {
     let target = {
         let mut saved = CAPTURE_FOCUS_TARGET.lock().unwrap();

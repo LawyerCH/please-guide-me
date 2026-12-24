@@ -713,6 +713,20 @@ pub fn frontmost_application() -> Option<(u32, Option<String>)> {
     }
 }
 
+/// Windows keeps `frontmost_application` compatible with capture focus
+/// restoration (pid, window title); the richer BuddyGuide context exposes that
+/// title as `window_title` so title-based adapters can still match when no
+/// application id is available.
+pub fn frontmost_application_context() -> Option<super::ApplicationContext> {
+    let (pid, window_title) = frontmost_application()?;
+    Some(super::ApplicationContext {
+        pid,
+        name: None,
+        bundle_id: None,
+        window_title,
+    })
+}
+
 fn window_title(hwnd: HWND) -> Option<String> {
     unsafe {
         let length = GetWindowTextLengthW(hwnd) as usize;

@@ -1,0 +1,31 @@
+{
+  "platforms": [
+    {
+      "id": "workbuddy",
+      "name": "WorkBuddy",
+      "bundle_ids": ["com.tencent.workbuddy.mac"],
+      "exe_names": ["WorkBuddy.exe"],
+      "app_names": ["WorkBuddy"],
+      "host_bundle_ids": [
+        "com.google.Chrome",
+        "com.apple.Safari",
+        "com.microsoft.edgemac",
+        "company.thebrowser.Browser",
+        "org.mozilla.firefox",
+        "com.brave.Browser",
+        "org.chromium.Chromium"
+      ],
+      "host_app_names": [
+        "Google Chrome",
+        "Safari",
+        "Microsoft Edge",
+        "Arc",
+        "Firefox",
+        "Brave Browser",
+        "Chromium"
+      ],
+      "window_title_contains": ["WorkBuddy"],
+      "knowledge": "workbuddy.json"
+    }
+  ]
+}

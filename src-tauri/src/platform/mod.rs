@@ -37,6 +37,17 @@ pub enum MicrophoneAccess {
     Denied,
 }
 
+/// Foreground application context sampled at the moment BuddyGuide freezes
+/// the screen. `bundle_id` is the macOS bundle identifier (or a Windows app /
+/// executable id when available); `window_title` is the frontmost titled window.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApplicationContext {
+    pub pid: u32,
+    pub name: Option<String>,
+    pub bundle_id: Option<String>,
+    pub window_title: Option<String>,
+}
+
 /// Native presentation roles for Kiri's short-lived capture and feedback
 /// windows. The role keeps macOS Space behavior centralized without changing
 /// the corresponding Windows window configuration.
@@ -378,6 +389,12 @@ pub fn reveal_path(path: &Path) -> Result<()> {
 /// Returns (pid, name) of the frontmost application.
 pub fn frontmost_application() -> Option<(u32, Option<String>)> {
     current::frontmost_application()
+}
+
+/// Rich foreground application snapshot (identity + frontmost window title)
+/// sampled on demand; used by BuddyGuide to pick a platform adapter.
+pub fn frontmost_application_context() -> Option<ApplicationContext> {
+    current::frontmost_application_context()
 }
 
 /// Starts a global click listener (mouse down anywhere on the system).

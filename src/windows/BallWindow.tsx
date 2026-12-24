@@ -1,5 +1,6 @@
 import React from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
@@ -21,8 +22,25 @@ export function BallWindow() {
   const [busy, setBusy] = React.useState(false);
   const [pressed, setPressed] = React.useState(false);
   const [dragging, setDragging] = React.useState(false);
+  const [armed, setArmed] = React.useState(false);
   const rememberRef = React.useRef<Promise<unknown> | null>(null);
   const dragRef = React.useRef<BallDragState | null>(null);
+
+  React.useEffect(() => {
+    let disposed = false;
+    void invoke<boolean>("buddy_is_armed")
+      .then((value) => {
+        if (!disposed) setArmed(Boolean(value));
+      })
+      .catch(() => {});
+    const unlistenPromise = listen<boolean>("buddy-armed", ({ payload }) => {
+      if (!disposed) setArmed(Boolean(payload));
+    });
+    return () => {
+      disposed = true;
+      void unlistenPromise.then((unlisten) => unlisten()).catch(() => {});
+    };
+  }, []);
 
   const rememberOrigin = React.useCallback(() => {
     rememberRef.current = invoke("buddy_remember_origin").catch(() => {});
@@ -43,18 +61,21 @@ export function BallWindow() {
       .catch(() => {});
   }, []);
 
-  const startCapture = React.useCallback(() => {
+  const triggerTap = React.useCallback(() => {
     if (busy) return;
     setBusy(true);
     setPressed(true);
     window.setTimeout(() => setPressed(false), 180);
     void Promise.resolve(rememberRef.current)
-      .then(() => invoke("buddy_start_capture"))
+      .then(() => invoke<boolean>("buddy_ball_tap"))
+      .then((nextArmed) => {
+        setArmed(Boolean(nextArmed));
+      })
       .catch((error) => {
         console.error("BuddyGuide capture failed", error);
       })
       .finally(() => {
-        window.setTimeout(() => setBusy(false), 400);
+        window.setTimeout(() => setBusy(false), 360);
       });
   }, [busy]);
 
@@ -129,7 +150,7 @@ export function BallWindow() {
         // Treat only a press that never moved past the threshold as a tap.
         // Capture is started here instead of in onClick so a drag can never
         // be mistaken for a click, even if the browser still emits click.
-        if (!cancelled) startCapture();
+        if (!cancelled) triggerTap();
         return;
       }
       if (!cancelled) {
@@ -152,16 +173,17 @@ export function BallWindow() {
           console.error("BuddyGuide ball drag failed", error);
         });
     },
-    [startCapture],
+    [triggerTap],
   );
 
   const handleClick = React.useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
       // Pointer taps are resolved in finishDrag. Only keyboard activation
-      // (Enter/Space) arrives as a detail-less click and starts capture here.
-      if (event.detail === 0) startCapture();
+      // (Enter/Space) arrives as a detail-less click and triggers the same
+      // arm-or-capture step here.
+      if (event.detail === 0) triggerTap();
     },
-    [startCapture],
+    [triggerTap],
   );
 
   const openBallMenu = React.useCallback((event: React.MouseEvent) => {
@@ -191,6 +213,12 @@ export function BallWindow() {
         }
         .buddy-ball:hover { transform: scale(1.06); filter: brightness(1.03); }
         .buddy-ball:active, .buddy-ball.pressed { transform: scale(.95); }
+        .buddy-ball.armed {
+          background: radial-gradient(circle at 32% 26%, #FFD88A 0%, #F4A62C 50%, #D97706 100%);
+          box-shadow: 0 0 0 3px rgba(34,197,94,.78), 0 8px 22px rgba(196,106,8,.38), 0 2px 5px rgba(80,40,0,.22), inset 0 1px 0 rgba(255,255,255,.5);
+        }
+        .buddy-ball.armed .buddy-pulse { border-color: rgba(34,197,94,.78); animation-duration: 1.35s; }
+        .buddy-badge.armed { right: -9px; width: auto; min-width: 28px; padding: 0 4px; border-radius: 999px; font-size: 8px; letter-spacing: .02em; }
         .buddy-ball.dragging, .buddy-ball.dragging:hover {
           cursor: grabbing; transform: scale(.98); filter: none; transition: none;
         }
@@ -214,9 +242,10 @@ export function BallWindow() {
       `}</style>
       <button
         type="button"
-        className={`buddy-ball${pressed ? " pressed" : ""}${dragging ? " dragging" : ""}`}
-        title="点我，帮你认按钮（按住拖动，右键打开菜单）"
-        aria-label="点我，帮你认按钮；按住可拖动，右键打开菜单"
+        className={`buddy-ball${pressed ? " pressed" : ""}${dragging ? " dragging" : ""}${armed ? " armed" : ""}`}
+        title={armed ? "已待命：切到目标软件后再点一次开始选区（右键取消待命，Esc 也可取消）" : "点我，帮你认按钮（按住拖动，右键打开菜单）"}
+        aria-label={armed ? "已待命，切到目标软件后再点一次开始选区；右键或 Esc 取消待命" : "点我，帮你认按钮；按住可拖动，右键打开菜单"}
+        data-armed={armed ? "true" : "false"}
         disabled={busy}
         onPointerEnter={rememberOrigin}
         onPointerDown={handlePointerDown}
@@ -226,8 +255,8 @@ export function BallWindow() {
         onClick={handleClick}
       >
         <span className="buddy-pulse" />
-        <span className="buddy-glyph">帮</span>
-        <span className="buddy-badge">?</span>
+        <span className="buddy-glyph">{armed ? "选" : "帮"}</span>
+        <span className={`buddy-badge${armed ? " armed" : ""}`}>{armed ? "再点" : "?"}</span>
       </button>
     </div>
   );

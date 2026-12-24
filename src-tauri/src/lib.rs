@@ -332,6 +332,8 @@ pub fn run() {
             commands::paste_clipboard_image,
             commands::start_capture,
             buddy::buddy_start_capture,
+            buddy::buddy_ball_tap,
+            buddy::buddy_is_armed,
             buddy::buddy_show_result,
             buddy::buddy_current_result,
             buddy::buddy_remember_origin,

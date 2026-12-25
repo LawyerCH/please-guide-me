@@ -19,7 +19,8 @@
 | --- | --- | --- |
 | stub 与入口指针 | `node scripts/sync-agent-entry.mjs --check` | `.agents/skills`、`.agents/rules`、`AGENTS.md`/`CLAUDE.md`/`.trae/rules/agents.md` 与客户端 stub 一致 |
 | 交接包体检 | `node scripts/handoff.mjs check` | 交接包结构/日期/路径（无交接包放行） |
-| 常驻红线与预算 | `node scripts/agents/check-repo-invariants.mjs`（包装 `python3 scripts/ci/check-repo-invariants.py`） | `AGENTS.md` ≤4096 B、CSP/网络、敏感路径、文档链接、i18n、Rust/脚本禁区 |
+| 常驻红线与预算 | `node scripts/agents/check-repo-invariants.mjs`（包装 `python3 scripts/ci/check-repo-invariants.py`） | `AGENTS.md` 字节/行数预算（唯一源 `.agents/kit.json` 的 `agentsBudget`，当前 ≤6144 B / ≤80 行）、CSP/网络、敏感路径、文档链接、i18n、Rust/脚本禁区 |
+| 许可清单与第三方声明 | `node scripts/generate-license-notices.mjs --verify` | `THIRD_PARTY_NOTICES.md`、`LICENSES/` 与内置应用许可清单是否和生成物一致（离线，无需 Cargo） |
 | 规则机制自检 | `node scripts/agents/check-agent-mechanism.mjs` | `[机检 A1]`–`[机检 A6]`：预算、规则/技能实体、交接模板、门禁登记、文档地图、机检编号真实存在 |
 | guide 领域边界 | `node scripts/qa/check-guide-boundaries.mjs` | `[机检 G1]`–`[机检 G5]`：适配器/知识库结构、权限隔离、数据驱动、命令前缀注册、前端自包含 |
 | 功能模块边界与后端预算 | `node scripts/qa/check-feature-boundaries.mjs` | `[机检 F1]`–`[机检 F5]`：features 登记与 `featureBoundaries` 配置、命令前缀与注册、独立 capability、前端跨域/网络边界、Rust 后端文件预算（上限/基线在 `.agents/kit.json`） |

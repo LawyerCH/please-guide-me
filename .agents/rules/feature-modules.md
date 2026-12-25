@@ -53,6 +53,6 @@
 
 ## 验证与门禁
 
-- `node scripts/qa/check-feature-boundaries.mjs`：`[机检 F1]` 登记/目录与 `kit.json` 的 `featureBoundaries` 配置；`[机检 F2]` 命令前缀与 lib.rs 注册；`[机检 F3]` capability 隔离；`[机检 F4]` 前端跨域/网络边界；`[机检 F5]` 后端文件预算与 legacy 只减不增。调整白名单或 legacy 基线只改 `.agents/kit.json`，并同步补 `scripts/agents/agent-gates.test.mjs`。
+- `node scripts/qa/check-feature-boundaries.mjs`：`[机检 F1]` 登记/目录（含未登记的 `src/features/*` 目录、有窗口必须登记独立 capability）与 `kit.json` 的 `featureBoundaries` 配置；`[机检 F2]` 命令前缀与 lib.rs 注册；`[机检 F3]` capability 隔离；`[机检 F4]` 前端跨域/网络边界；`[机检 F5]` 后端文件预算与 legacy 只减不增。调整白名单或 legacy 基线只改 `.agents/kit.json`，并同步补 `scripts/agents/agent-gates.test.mjs`。
 - 改门禁脚本/契约测试：`pnpm test:agent-gates`；改结构规则：`node scripts/sync-agent-entry.mjs --write` 后跑 `node scripts/check.mjs --fast`。
 - 交付说明中写明新增/调整了哪个功能域、拆分的后端文件、未验证的原生行为。

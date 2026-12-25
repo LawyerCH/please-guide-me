@@ -149,6 +149,18 @@ class RepoInvariantsMutationTest(unittest.TestCase):
         errors = MOD.check_repo(self.tmp)
         self.assertTrue(any("exceeding the" in e for e in errors), errors)
 
+    def test_rejects_overlong_agents_md_and_respects_kit_budget(self) -> None:
+        (self.tmp / "AGENTS.md").write_text("\n" * (MOD.MAX_AGENTS_MD_LINES + 1), encoding="utf-8")
+        errors = MOD.check_repo(self.tmp)
+        self.assertTrue(any("line budget" in e for e in errors), errors)
+        (self.tmp / "AGENTS.md").write_text("ok\n", encoding="utf-8")
+        (self.tmp / ".agents").mkdir(exist_ok=True)
+        (self.tmp / ".agents" / "kit.json").write_text(
+            json.dumps({"agentsBudget": {"maxBytes": 2, "maxLines": 80}}), encoding="utf-8"
+        )
+        errors = MOD.check_repo(self.tmp)
+        self.assertTrue(any("2-byte budget" in e for e in errors), errors)
+
     def test_rejects_missing_license_artifact(self) -> None:
         (self.tmp / "LICENSES/README.md").unlink()
         errors = MOD.check_repo(self.tmp)

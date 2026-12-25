@@ -82,9 +82,23 @@ check('F1', '功能模块登记与目录', () => {
     if (feature.windows !== undefined && !Array.isArray(feature.windows)) {
       fail(`功能 ${id} 的 windows 必须是数组`)
     }
+    if (Array.isArray(feature.windows) && feature.windows.length && !feature.capability) {
+      fail(`功能 ${id} 有窗口但缺少独立 capability 登记`)
+    }
   }
   for (const id of REQUIRED_FEATURES) {
     if (!seen.has(id)) fail(`现有功能 ${id} 未登记到 features`)
+  }
+  const featuresDir = path.join(ROOT, 'src', 'features')
+  if (fs.existsSync(featuresDir)) {
+    const registeredFrontends = new Set(featureList.map((feature) => String(feature.frontend ?? '')))
+    for (const entry of fs.readdirSync(featuresDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      const rel = `src/features/${entry.name}`
+      if (!registeredFrontends.has(rel)) {
+        fail(`前端功能目录 ${rel} 未登记到 features`)
+      }
+    }
   }
   const rules = featureRules()
   return `${featureList.length} 个功能：${[...seen].join('、')}；后端上限 ${rules.maxBackendLines} 行，legacy 基线 ${Object.keys(rules.legacyBackendLineBaseline).length} 个`

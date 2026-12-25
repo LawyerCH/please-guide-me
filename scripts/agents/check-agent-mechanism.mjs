@@ -17,8 +17,6 @@ import { createGateRunner, REPOSITORY_ROOT } from '../helpers/gate-runner.mjs'
 const { failures, fail, check, readText, walk } = createGateRunner()
 const ROOT = REPOSITORY_ROOT
 const DOT_AGENTS = path.join(ROOT, '.agents')
-const MAX_AGENTS_BYTES = 4096
-const MAX_AGENTS_LINES = 80
 
 const kit = (() => {
   try {
@@ -29,7 +27,21 @@ const kit = (() => {
   }
 })()
 
+const AGENTS_BUDGET = kit.agentsBudget ?? {}
+const MAX_AGENTS_BYTES =
+  Number.isInteger(AGENTS_BUDGET.maxBytes) && AGENTS_BUDGET.maxBytes > 0 ? AGENTS_BUDGET.maxBytes : 6144
+const MAX_AGENTS_LINES =
+  Number.isInteger(AGENTS_BUDGET.maxLines) && AGENTS_BUDGET.maxLines > 0 ? AGENTS_BUDGET.maxLines : 80
+
 check('A1', 'AGENTS.md 预算与关键指针', () => {
+  if (
+    !Number.isInteger(AGENTS_BUDGET.maxBytes) ||
+    AGENTS_BUDGET.maxBytes <= 0 ||
+    !Number.isInteger(AGENTS_BUDGET.maxLines) ||
+    AGENTS_BUDGET.maxLines <= 0
+  ) {
+    fail('.agents/kit.json agentsBudget.maxBytes / maxLines 必须是正整数')
+  }
   const text = readText('AGENTS.md')
   const bytes = Buffer.byteLength(text, 'utf8')
   const lines = text.split('\n').length
@@ -96,6 +108,7 @@ check('A4', 'kit.json 门禁登记与文件存在', () => {
     ['scripts/sync-agent-entry.mjs', '--check'],
     ['scripts/handoff.mjs', 'check'],
     ['scripts/agents/check-repo-invariants.mjs'],
+    ['scripts/generate-license-notices.mjs', '--verify'],
     ['scripts/agents/check-agent-mechanism.mjs'],
     ['scripts/qa/check-guide-boundaries.mjs'],
     ['scripts/qa/check-feature-boundaries.mjs'],

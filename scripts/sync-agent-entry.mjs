@@ -146,10 +146,35 @@ for (const name of active) {
   }
 }
 
-/* ---------- 2b. rules 入口 stub 生成 / 校验 ---------- */
+/* ---------- 2b. 多余的客户端 stub（旧规则/旧技能遗留） ---------- */
+for (const client of kit.clients) {
+  const dirPath = path.join(ROOT, client.dir)
+  if (!exists(dirPath)) continue
+  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+    if (entry.isDirectory() && !active.includes(entry.name)) {
+      errors.push(`多余的客户端技能 stub：${client.dir}/${entry.name}（源技能不存在或不在白名单；请清理）`)
+    }
+  }
+}
+
+/* ---------- 2c. rules 入口 stub 生成 / 校验 ---------- */
 const RULES = path.join(AGENTS, 'rules')
 if (exists(RULES)) {
   const ruleFiles = fs.readdirSync(RULES).filter((f) => f.endsWith('.md') && f !== 'README.md').sort()
+  const allowedStubNames = new Set(ruleFiles)
+  for (const client of kit.clients) {
+    const clientRulesDir = client.dir.replace(/\/skills$/, '/rules')
+    const dirPath = path.join(ROOT, clientRulesDir)
+    if (!exists(dirPath)) continue
+    // .trae/rules/agents.md 是手写入口，不是生成 stub。
+    const allowed = new Set(allowedStubNames)
+    if (clientRulesDir === '.trae/rules') allowed.add('agents.md')
+    for (const name of fs.readdirSync(dirPath).filter((f) => f.endsWith('.md'))) {
+      if (!allowed.has(name)) {
+        errors.push(`多余的客户端规则 stub：${clientRulesDir}/${name}（源规则不存在；请清理）`)
+      }
+    }
+  }
   for (const f of ruleFiles) {
     for (const client of kit.clients) {
       const clientRulesDir = client.dir.replace(/\/skills$/, '/rules')
@@ -214,6 +239,8 @@ if (kit.machineCheckScripts.length) {
 if (write) {
   for (const c of changes) console.log(`  ✏️ ${c}`)
   console.log(changes.length ? `已更新 ${changes.length} 个 stub` : 'stub 已是最新')
+  for (const e of errors) console.log(`  ✗ ${e}`)
+  if (errors.length) console.log(`  ✗ 仍有 ${errors.length} 处入口问题需要处理`)
 } else if (errors.length) {
   for (const e of errors) console.log(`  ✗ ${e}`)
   console.log(`  ✗ ${errors.length} 处入口漂移`)

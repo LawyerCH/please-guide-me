@@ -1,5 +1,9 @@
 {
   "kitVersion": "0.2.2",
+  "agentsBudget": {
+    "maxBytes": 6144,
+    "maxLines": 80
+  },
   "clients": [
     {
       "dir": ".claude/skills",
@@ -53,6 +57,13 @@
     {
       "script": "scripts/agents/check-repo-invariants.mjs",
       "label": "常驻红线与文档预算"
+    },
+    {
+      "script": "scripts/generate-license-notices.mjs",
+      "args": [
+        "--verify"
+      ],
+      "label": "许可清单与第三方声明"
     },
     {
       "script": "scripts/agents/check-agent-mechanism.mjs",

@@ -5,14 +5,14 @@
 ## 结构
 
 ```
-AGENTS.md                  常驻铁律（唯一权威入口，≤80 行 / ≤4096 B）
+AGENTS.md                  常驻铁律（唯一权威入口，≤80 行 / ≤6144 B；预算见 `.agents/kit.json` `agentsBudget`）
 CLAUDE.md                  Claude Code 入口（@AGENTS.md）
 .trae/rules/agents.md      Trae 入口 stub
 .agents/
 ├── README.md              本文件
 ├── kit.json               唯一配置源：客户端、技能白名单、入口指针、机检脚本、门禁列表
 ├── rules/                 主题规则正文（workflow、project-boundaries、tauri-desktop、backend、
-│                          frontend-design、guide-domain、verification）
+│                          feature-modules、frontend-design、guide-domain、verification）
 ├── skills/                项目技能源（tauri-dev、backend-dev、frontend-design、guide-dev）
 └── handoff/               会话交接（TEMPLATE.md 入库；CURRENT.md/LOG.md/archive/ 本地生成）
 .claude/skills/<name>/     生成 stub（勿手改）
@@ -46,7 +46,7 @@ pnpm test:agent-gates                             # 门禁/同步/交接脚本�
 
 ## 项目门禁
 
-`.agents/kit.json` 登记了 6 项：stub 与入口指针、交接包体检、常驻红线与预算（`check-repo-invariants.mjs` → `scripts/ci/check-repo-invariants.py`）、规则机制自检（`check-agent-mechanism.mjs`）、guide 领域边界（`check-guide-boundaries.mjs`）、项目全量检查（`check-project.mjs` → `scripts/check.sh`，标记 `fullOnly: true`）。`node scripts/check.mjs --fast` 跳过 `fullOnly` 项；超时环境变量与门禁脚本单测见 `.agents/rules/verification.md`。
+`.agents/kit.json` 登记了 8 项：stub 与入口指针、交接包体检、常驻红线与预算（`check-repo-invariants.mjs` → `scripts/ci/check-repo-invariants.py`）、许可清单与第三方声明（`generate-license-notices.mjs --verify`）、规则机制自检（`check-agent-mechanism.mjs`）、guide 领域边界（`check-guide-boundaries.mjs`）、功能模块边界与后端文件预算（`check-feature-boundaries.mjs`）、项目全量检查（`check-project.mjs` → `scripts/check.sh`，标记 `fullOnly: true`）。`node scripts/check.mjs --fast` 跳过 `fullOnly` 项；超时环境变量与门禁脚本单测见 `.agents/rules/verification.md`。
 
 ## 来源
 

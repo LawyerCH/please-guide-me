@@ -115,10 +115,21 @@ test('机制自检：基准通过；预算、文档路径与 fullOnly 标记异�
   assert.equal(r.status, 0, r.stdout + r.stderr)
   assert.match(r.stdout, /规则机制自检全部通过/)
 
-  fs.writeFileSync(agentsPath, `${originalAgents}\n${'x'.repeat(600)}\n`)
+  const kitPath = path.join(dir, '.agents', 'kit.json')
+  const originalKit = fs.readFileSync(kitPath, 'utf8')
+  const budgetKit = JSON.parse(originalKit)
+  const budgetBytes = budgetKit.agentsBudget.maxBytes
+  fs.writeFileSync(agentsPath, `${originalAgents}\n${'x'.repeat(budgetBytes + 100)}\n`)
   r = run(checker, [], { cwd: dir })
   assert.equal(r.status, 1, r.stdout + r.stderr)
-  assert.match(r.stderr, /\[A1\].*超过 4096 B 预算/)
+  assert.match(r.stderr, new RegExp(`\\[A1\\].*超过 ${budgetBytes} B 预算`))
+
+  budgetKit.agentsBudget.maxBytes = 100
+  fs.writeFileSync(kitPath, JSON.stringify(budgetKit, null, 2))
+  r = run(checker, [], { cwd: dir })
+  assert.equal(r.status, 1, r.stdout + r.stderr)
+  assert.match(r.stderr, /\[A1\].*超过 100 B 预算/)
+  fs.writeFileSync(kitPath, originalKit)
 
   fs.writeFileSync(agentsPath, `${originalAgents}\n- 不存在：\`docs/not-exist.md\`\n`)
   r = run(checker, [], { cwd: dir })
@@ -126,7 +137,6 @@ test('机制自检：基准通过；预算、文档路径与 fullOnly 标记异�
   assert.match(r.stderr, /\[A5\].*docs\/not-exist\.md/)
   fs.writeFileSync(agentsPath, originalAgents)
 
-  const kitPath = path.join(dir, '.agents', 'kit.json')
   const kit = JSON.parse(fs.readFileSync(kitPath, 'utf8'))
   const projectGate = kit.gateScripts.find((gate) => gate.script === 'scripts/agents/check-project.mjs')
   delete projectGate.fullOnly
@@ -151,6 +161,19 @@ test('sync-agent-entry --check 能发现客户端 stub 漂移并能用 --write �
 
   r = run(script, ['--write'], { cwd: dir })
   assert.equal(r.status, 0, r.stdout + r.stderr)
+  r = run(script, ['--check'], { cwd: dir })
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+
+  const staleRule = path.join(dir, '.claude', 'rules', 'stale.md')
+  const staleSkill = path.join(dir, '.claude', 'skills', 'stale-skill', 'SKILL.md')
+  write(dir, '.claude/rules/stale.md', 'stale\n')
+  write(dir, '.claude/skills/stale-skill/SKILL.md', 'stale\n')
+  r = run(script, ['--check'], { cwd: dir })
+  assert.equal(r.status, 1, r.stdout + r.stderr)
+  assert.match(r.stdout + r.stderr, /多余的客户端规则 stub.*stale\.md/)
+  assert.match(r.stdout + r.stderr, /多余的客户端技能 stub.*stale-skill/)
+  fs.rmSync(staleRule)
+  fs.rmSync(path.dirname(staleSkill), { recursive: true, force: true })
   r = run(script, ['--check'], { cwd: dir })
   assert.equal(r.status, 0, r.stdout + r.stderr)
 })
@@ -275,6 +298,21 @@ test('功能模块边界门禁：基准通过；命令前缀、权限隔离、�
   r = run(checker, [], { cwd: dir })
   assert.equal(r.status, 1, r.stdout + r.stderr)
   assert.match(r.stderr, /\[F5\].*只减不增预算 4932 行/)
+  write(dir, 'src-tauri/src/core/library.rs', '// legacy\n')
+
+  write(dir, 'src/features/rogue/Rogue.ts', 'export {}\n')
+  r = run(checker, [], { cwd: dir })
+  assert.equal(r.status, 1, r.stdout + r.stderr)
+  assert.match(r.stderr, /\[F1\].*src\/features\/rogue 未登记/)
+  fs.rmSync(path.join(dir, 'src/features/rogue'), { recursive: true, force: true })
+
+  const noCapabilityKit = JSON.parse(JSON.stringify(kit))
+  delete noCapabilityKit.features[0].capability
+  write(dir, '.agents/kit.json', JSON.stringify(noCapabilityKit, null, 2))
+  r = run(checker, [], { cwd: dir })
+  assert.equal(r.status, 1, r.stdout + r.stderr)
+  assert.match(r.stderr, /\[F1\].*有窗口但缺少独立 capability/)
+  write(dir, '.agents/kit.json', JSON.stringify(kit, null, 2))
 
   delete kit.featureBoundaries
   write(dir, '.agents/kit.json', JSON.stringify(kit, null, 2))

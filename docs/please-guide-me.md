@@ -122,10 +122,10 @@ pnpm tauri dev
 
 ## AI 开发机制
 
-- 常驻铁律：根目录 `AGENTS.md`（≤80 行 / ≤4096 B，由 `check-repo-invariants.py` 机检）。
+- 常驻铁律：根目录 `AGENTS.md`（≤80 行 / ≤6144 B；预算唯一源是 `.agents/kit.json` 的 `agentsBudget`，由 `check-repo-invariants.py` 与 `check-agent-mechanism.mjs` 共同机检）。
 - 唯一权威源：`.agents/`——主题规则在 `.agents/rules/`，项目技能在 `.agents/skills/`，配置唯一源 `.agents/kit.json`，会话交接在 `.agents/handoff/`。
 - 客户端入口：`CLAUDE.md`、`.trae/rules/agents.md`，以及 `.claude/`、`.trae/` 下的技能与规则副本，由 `node scripts/sync-agent-entry.mjs --write` 生成，不手改。
-- 门禁：`node scripts/check.mjs` 依次跑入口指针、交接包体检、常驻红线与预算、规则机制自检、guide 领域边界、功能模块边界与后端预算、项目全量检查；迭代用 `node scripts/check.mjs --fast`；门禁/同步/交接脚本改动跑 `pnpm test:agent-gates`，CI 的 fast-checks 会跑 `--fast` 与这份测试。
+- 门禁：`node scripts/check.mjs` 依次跑入口指针、交接包体检、常驻红线与预算、许可清单校验、规则机制自检、guide 领域边界、功能模块边界与后端预算、项目全量检查；迭代用 `node scripts/check.mjs --fast`；门禁/同步/交接脚本改动跑 `pnpm test:agent-gates`，CI 的 fast-checks 会跑 `--fast` 与这份测试。
 - 功能契约：新增功能或拆分后端前先读 `.agents/rules/feature-modules.md`，在 `.agents/kit.json` 的 `features` 登记，并跑 `node scripts/qa/check-feature-boundaries.mjs`（`[机检 F1]`–`[机检 F5]`）；当前不做插件系统，后端单文件上限与 legacy 基线、前端共享白名单都在 `.agents/kit.json` 的 `featureBoundaries` 配置。
 - 交接：复杂或跨会话任务建议留交接包：`node scripts/handoff.mjs new --title "..."`；接手 `node scripts/handoff.mjs start`；收尾 `node scripts/handoff.mjs done`。`CURRENT.md`、`LOG.md`、`archive/` 为本地生成物，已忽略。
 - 维护规则只改 `.agents/` 与 `AGENTS.md`；能机检的规则必须落到门禁脚本并登记到 `.agents/kit.json`，详见 `.agents/README.md`、`.agents/rules/workflow.md`、`.agents/rules/verification.md`。
@@ -138,7 +138,7 @@ GitHub 仓库地址已按 `origin` 写入 `CONTRIBUTING.md`、`src-tauri/src/upd
 - 发布签名证书：设置 `PLEASE_GUIDE_ME_SIGNING_IDENTITY`，或创建 `scripts/please-guide-me-release-identity.txt`；不要复用上游 Kiri 的签名身份。
 - 更新签名私钥：`PLEASE_GUIDE_ME_UPDATER_KEY_PATH`，默认在用户目录的 `please-guide-me Release Signing/updater.key`。
 - CI 工作流与密钥（`.github/workflows/` 仍继承自上游结构，需要换成本仓库的 secrets 和签名配置）。
-- 如果依赖于非 macOS 平台发布，请在第一方发布前于对应系统重新运行 `pnpm licenses:generate`（生成的依赖清单记录了 `rustTarget`）。
+- 如果计划在非 macOS 平台发布，请在对外发布前于对应系统重新运行 `pnpm licenses:generate`（生成的依赖清单记录了 `rustTarget`）。
 
 ## 同步上游
 

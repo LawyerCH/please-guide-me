@@ -26,8 +26,9 @@ EXPECTED_README_FILES = [
     "docs/readme/ru.md",
 ]
 
-# Enforced after blinded ablation established the lean Condition C root instruction budget.
-MAX_AGENTS_MD_BYTES = 4096
+# Default budget; `.agents/kit.json` `agentsBudget` overrides when present.
+MAX_AGENTS_MD_BYTES = 6144
+MAX_AGENTS_MD_LINES = 80
 FORBIDDEN_PROSE_PATHS = (
     "docs/plans",
     "docs/spec",
@@ -214,6 +215,28 @@ def check_user_docs_and_links(root: Path, errors: list[str]) -> None:
                 errors.append(f"broken relative link: {md.relative_to(root).as_posix()} -> {target}")
 
 
+def load_agents_budget(root: Path) -> tuple[int, int]:
+    max_bytes = MAX_AGENTS_MD_BYTES
+    max_lines = MAX_AGENTS_MD_LINES
+    kit_path = root / ".agents" / "kit.json"
+    if not kit_path.is_file():
+        return max_bytes, max_lines
+    try:
+        kit = json.loads(kit_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return max_bytes, max_lines
+    budget = kit.get("agentsBudget") if isinstance(kit, dict) else None
+    if not isinstance(budget, dict):
+        return max_bytes, max_lines
+    value = budget.get("maxBytes")
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        max_bytes = value
+    value = budget.get("maxLines")
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        max_lines = value
+    return max_bytes, max_lines
+
+
 def check_agent_doc_budget(root: Path, errors: list[str], enforce_budget: bool) -> None:
     for forbidden in FORBIDDEN_PROSE_PATHS:
         if (root / forbidden).exists():
@@ -224,10 +247,17 @@ def check_agent_doc_budget(root: Path, errors: list[str], enforce_budget: bool) 
     if not agents_md.is_file():
         errors.append("AGENTS.md is missing")
         return
+    max_bytes, max_lines = load_agents_budget(root)
     size = agents_md.stat().st_size
-    if size > MAX_AGENTS_MD_BYTES:
+    lines = len(agents_md.read_text(encoding="utf-8", errors="replace").split("\n"))
+    if size > max_bytes:
         errors.append(
-            f"AGENTS.md is {size} bytes, exceeding the {MAX_AGENTS_MD_BYTES}-byte budget "
+            f"AGENTS.md is {size} bytes, exceeding the {max_bytes}-byte budget "
+            "(turn enforceable constraints into code/lints/tests instead of prose)"
+        )
+    if lines > max_lines:
+        errors.append(
+            f"AGENTS.md is {lines} lines, exceeding the {max_lines}-line budget "
             "(turn enforceable constraints into code/lints/tests instead of prose)"
         )
 

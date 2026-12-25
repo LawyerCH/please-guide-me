@@ -103,7 +103,7 @@ impl Client {
         let _: u32 = bus.call("StartServiceByName", &(DESTINATION, 0u32)).await?;
         let owner: String = bus.call("GetNameOwner", &(DESTINATION,)).await?;
         // Register before the very first portal method on this connection.
-        // Sandboxed builds must use their sandbox identity instead. Kiri ships
+        // Sandboxed builds must use their sandbox identity instead. please-guide-me ships
         // a host .deb; Flatpak packaging is not a supported distribution path.
         let registry = proxy(
             &connection,

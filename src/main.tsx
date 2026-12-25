@@ -53,11 +53,11 @@ const ToastWindow = React.lazy(() =>
 const ConfirmWindow = React.lazy(() =>
   import("./windows/ConfirmWindow").then((module) => ({ default: module.ConfirmWindow })),
 );
-const BallWindow = React.lazy(() =>
-  import("./windows/BallWindow").then((module) => ({ default: module.BallWindow })),
+const GuideBall = React.lazy(() =>
+  import("./features/guide/GuideBall").then((module) => ({ default: module.GuideBall })),
 );
-const CardWindow = React.lazy(() =>
-  import("./windows/CardWindow").then((module) => ({ default: module.CardWindow })),
+const GuideCard = React.lazy(() =>
+  import("./features/guide/GuideCard").then((module) => ({ default: module.GuideCard })),
 );
 
 // Resolve the UI language at startup: a manually chosen language persisted
@@ -151,10 +151,10 @@ function App() {
           localize={params.get("localize") === "1"}
         />
       );
-    case "buddy-ball":
-      return <BallWindow />;
-    case "buddy-card":
-      return <CardWindow />;
+    case "guide-ball":
+      return <GuideBall />;
+    case "guide-card":
+      return <GuideCard />;
     default:
       return <LibraryWindow />;
   }

@@ -138,7 +138,7 @@ export function OcrProfileDialog({
           <div className="kiri-settings-dialog__header">
             <div>
               <h2 id={titleId}>{profile ? t("Edit OCR Profile") : t("Add OCR Profile")}</h2>
-              <p>{t("Kiri stores the API key in your operating system's secure credential store.")}</p>
+              <p>{t("please-guide-me stores the API key in your operating system's secure credential store.")}</p>
             </div>
           </div>
 
@@ -185,7 +185,7 @@ export function OcrProfileDialog({
                 aria-invalid={baseUrlError}
                 aria-describedby={baseUrlError ? baseUrlErrorId : undefined}
               />
-              <small>{t("Kiri automatically appends /chat/completions.")}</small>
+              <small>{t("please-guide-me automatically appends /chat/completions.")}</small>
               {baseUrlError && (
                 <small id={baseUrlErrorId} className="kiri-settings-field-error" role="alert">
                   {t("Enter a valid HTTP or HTTPS Base URL without credentials, query parameters, or fragments.")}

@@ -238,7 +238,7 @@ test("native Portal labels match each complete UI dictionary without embedding t
   const libSource = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
   const trayBlock = libSource.slice(libSource.indexOf("fn tray_labels("), libSource.indexOf("#[cfg(test)]"));
   const linuxTrayBlock = libSource.slice(libSource.indexOf("fn linux_tray_recording_labels("), libSource.indexOf("fn tray_tooltip("));
-  const englishTray = ["Open Library", "Capture", "Quit Kiri"];
+  const englishTray = ["Open Library", "Capture", "Quit please-guide-me"];
   for (const language of languages.filter(language => language !== "en")) {
     const match = trayBlock.match(new RegExp(`"${language}" => \\(([\\s\\S]*?)\\),`));
     assert.ok(match, `tray_labels: ${language}`);

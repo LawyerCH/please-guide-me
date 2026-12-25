@@ -92,7 +92,7 @@ test("native shortcut path remains separate and packaging matches the portal app
   const config = JSON.parse(root("src-tauri/tauri.conf.json"));
   const linux = JSON.parse(root("src-tauri/tauri.linux.conf.json"));
   const file = linux.bundle.linux.deb.files[`/usr/share/applications/${config.identifier}.desktop`];
-  assert.equal(file, "linux/io.yuxino.kiri.desktop");
+  assert.equal(file, "linux/com.pleaseguideme.app.desktop");
   assert.match(root(`src-tauri/${file}`), /^NoDisplay=true$/m);
   assert.match(root(`src-tauri/${file}`), /^Exec=kiri$/m);
 });

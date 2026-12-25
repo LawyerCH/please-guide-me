@@ -119,7 +119,7 @@ fn run(executable: &Path, directory: &Path, png: &[u8]) -> Result<String> {
     #[cfg(unix)]
     {
         // The CLI opens a .png by name. Give it an anonymous seekable file
-        // through stdin; no captured pixels are left by a Kiri crash.
+        // through stdin; no captured pixels are left by a please-guide-me crash.
         let mut input = tempfile::tempfile()?;
         input.write_all(png)?;
         input.rewind()?;

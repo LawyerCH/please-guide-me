@@ -94,7 +94,7 @@ pub fn hide_window_for_capture(window: &tauri::WebviewWindow) -> Result<()> {
             std::mem::size_of_val(&disabled) as u32,
         )?;
     }
-    // Only Kiri's owned windows are changed. Restore their normal transition
+    // Only please-guide-me's owned windows are changed. Restore their normal transition
     // policy on every exit; this never changes the user's system animation setting.
     let _restore = RestoreTransitions(hwnd);
     window.hide()?;
@@ -110,7 +110,7 @@ pub fn hide_window_for_capture(window: &tauri::WebviewWindow) -> Result<()> {
             let _ = ShowWindow(hwnd, SW_HIDE);
         }
         if unsafe { IsWindowVisible(hwnd).as_bool() } {
-            bail!("Kiri's window could not be hidden before capture.");
+            bail!("please-guide-me's window could not be hidden before capture.");
         }
     }
     unsafe { DwmFlush()? };
@@ -714,7 +714,7 @@ pub fn frontmost_application() -> Option<(u32, Option<String>)> {
 }
 
 /// Windows keeps `frontmost_application` compatible with capture focus
-/// restoration (pid, window title); the richer BuddyGuide context exposes that
+/// restoration (pid, window title); the richer the Guide ball context exposes that
 /// title as `window_title` so title-based adapters can still match when no
 /// application id is available.
 pub fn frontmost_application_context() -> Option<super::ApplicationContext> {

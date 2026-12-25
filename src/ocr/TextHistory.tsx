@@ -131,7 +131,7 @@ function HistoryRecognitionDialog({ consent, onConfirm, onCancel }: {
     onKeyDown={event => event.stopPropagation()}>
     <h2 id="history-consent-title">{t(profile ? "Send image for remote OCR?" : "Replace corrected text?")}</h2>
     {profile && <>
-      <p>{t("Kiri will send this record's source image.")}</p>
+      <p>{t("please-guide-me will send this record's source image.")}</p>
       <dl>
         <dt>{t("Profile")}</dt><dd>{profile.name}</dd>
         <dt>{t("Destination")}</dt><dd>{profile.origin}</dd>

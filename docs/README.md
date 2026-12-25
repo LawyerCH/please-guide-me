@@ -1,5 +1,10 @@
 # Kiri documentation
 
+## please-guide-me
+
+- [功能、结构、发布与 AI 开发机制](please-guide-me.md) — product overview, guide feature, structure, release checklist, and upstream sync.
+- [AI 开发机制说明](../.agents/README.md) · [常驻铁律](../AGENTS.md) — rules, skills, gates, and session handoff.
+
 ## User guides
 
 - [Setup and help](usage.md) · [使用与常见问题](usage.zh-CN.md) — installation, updates, permissions, and capture controls.

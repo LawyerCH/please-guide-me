@@ -18,7 +18,7 @@ interface RectDto {
 
 export interface CaptureContextDto {
   captureId: string;
-  initialMode: "screenshot" | "record" | "ocr" | "buddy";
+  initialMode: "screenshot" | "record" | "ocr" | "guide";
   displayWidth: number;
   displayHeight: number;
   scale: number;
@@ -26,6 +26,7 @@ export interface CaptureContextDto {
   pixelHeight: number;
   windowRects: RectDto[];
   sourceApplication: string | null;
+  guideHint: string | null;
 }
 
 export interface ScrollCaptureDetailPreviewDto {
@@ -418,8 +419,8 @@ export const api = {
 
   startCapture: () => invoke<CaptureContextDto>("start_capture"),
   cancelCapture: () => invoke<void>("cancel_capture"),
-  buddyShowResult: (text: string, selection: RectDto) =>
-    invoke<void>("buddy_show_result", { text, selection }),
+  guideShowResult: (text: string, selection: RectDto) =>
+    invoke<void>("guide_show_result", { text, selection }),
   startScrollCapture: (captureId: string, selection: RectDto) =>
     invoke<void>("start_scroll_capture", { captureId, selection }),
   moveScrollCapturePanel: (sessionId: string, x: number, y: number) =>

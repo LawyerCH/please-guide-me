@@ -19,7 +19,7 @@ use crate::core::ocr_provider::{
     PersistedOcrProviderSettings, SaveProfileMetadata, OCR_PROVIDER_SCHEMA_VERSION,
 };
 
-const CREDENTIAL_SERVICE: &str = "io.yuxino.kiri.ocr-provider";
+const CREDENTIAL_SERVICE: &str = "com.pleaseguideme.app.ocr-provider";
 const CREDENTIAL_JOURNAL_FILENAME: &str = "ocr-provider-credential-journal.json";
 const CREDENTIAL_JOURNAL_SCHEMA_VERSION: u32 = 1;
 const CREDENTIAL_WARNING: &str = "Some OCR credentials could not be read from system storage.";
@@ -692,7 +692,7 @@ impl From<CredentialError> for OcrManagerError {
 fn validate_api_key(value: String) -> Result<SecretString, OcrManagerError> {
     // Windows Credential Manager limits the stored blob to 2560 bytes. Use
     // the strictest supported target limit everywhere so profiles remain
-    // portable between Kiri installations.
+    // portable between please-guide-me installations.
     let utf16_bytes = value
         .encode_utf16()
         .count()

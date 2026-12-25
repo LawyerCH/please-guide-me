@@ -240,7 +240,7 @@ impl RecordingRecoveryStore {
         Ok(video_path)
     }
 
-    /// Persists the exact output Kiri is about to import. If the process exits
+    /// Persists the exact output please-guide-me is about to import. If the process exits
     /// after the library commit but before cleanup, Retry can prove that the
     /// active library owns the same bytes before removing the recovery MP4.
     pub fn prepare_import(

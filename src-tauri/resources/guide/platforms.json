@@ -3,9 +3,15 @@
     {
       "id": "workbuddy",
       "name": "WorkBuddy",
-      "bundle_ids": ["com.tencent.workbuddy.mac"],
-      "exe_names": ["WorkBuddy.exe"],
-      "app_names": ["WorkBuddy"],
+      "bundle_ids": [
+        "com.tencent.workbuddy.mac"
+      ],
+      "exe_names": [
+        "WorkBuddy.exe"
+      ],
+      "app_names": [
+        "WorkBuddy"
+      ],
       "host_bundle_ids": [
         "com.google.Chrome",
         "com.apple.Safari",
@@ -24,8 +30,11 @@
         "Brave Browser",
         "Chromium"
       ],
-      "window_title_contains": ["WorkBuddy"],
-      "knowledge": "workbuddy.json"
+      "window_title_contains": [
+        "WorkBuddy"
+      ],
+      "knowledge": "workbuddy.json",
+      "capture_hint": "单击 WorkBuddy 的按钮，或拖拽框选"
     }
   ]
 }

@@ -3,7 +3,7 @@
 #![allow(non_camel_case_types)]
 #![allow(non_upper_case_globals)]
 
-mod buddy;
+mod guide;
 mod capture;
 mod commands;
 mod batch_export;
@@ -57,7 +57,7 @@ use crate::state::AppState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // A relaunch helper never becomes a Kiri instance, so it must not reach
+    // A relaunch helper never becomes a please-guide-me instance, so it must not reach
     // the single-instance plugin below.
     #[cfg(windows)]
     if windows_elevation::run_relaunch_helper() {
@@ -83,7 +83,7 @@ pub fn run() {
                 !cwd.is_empty()
             );
             if handle_desktop_action(app, &args) || startup_settings::has_autostart_arg(&args) { return; }
-            // Kiri already runs in the floating ball and menu bar. An ordinary
+            // please-guide-me already runs in the floating ball and menu bar. An ordinary
             // second launch must not reveal the control panel on its own.
             log::info!("[single-instance] already running; control panel stays hidden");
         }))
@@ -155,14 +155,14 @@ pub fn run() {
             let options = state::load_recording_options(app.handle());
             *state.saved_recording_options.lock().unwrap() = options;
             app.manage(state);
-            app.manage(buddy::BuddyState::default());
+            app.manage(guide::GuideState::default());
             #[cfg(target_os = "linux")]
             app.manage(media_playback::MediaPlaybackServer::start(app.handle())?);
             app.manage(shortcut_settings::ShortcutBindings::new(
                 shortcut_settings::load(app.handle()),
             ));
             let launch_args = std::env::args().collect::<Vec<_>>();
-            // By default Kiri starts with only the floating ball and the
+            // By default please-guide-me starts with only the floating ball and the
             // menu-bar/tray icon. On macOS an explicitly enabled Dock icon
             // restores the previous launch-to-library behaviour.
             #[cfg(target_os = "macos")]
@@ -176,7 +176,7 @@ pub fn run() {
                 show_library_window(app.handle(), "startup").map_err(anyhow::Error::msg)?;
             }
 
-            // A conflicting system-wide shortcut must not prevent Kiri from
+            // A conflicting system-wide shortcut must not prevent please-guide-me from
             // opening. Settings surfaces the unavailable binding and lets the
             // user retry after releasing the conflict.
             shortcut_settings::register_all(app.handle());
@@ -191,8 +191,8 @@ pub fn run() {
             }
             #[cfg(not(target_os = "linux"))]
             install_tray(app.handle())?;
-            if let Err(error) = buddy::ensure_ball_window(app.handle()) {
-                log::error!("[buddy] ball window failed: {error}");
+            if let Err(error) = guide::ensure_ball_window(app.handle()) {
+                log::error!("[guide] ball window failed: {error}");
             }
             handle_desktop_action(app.handle(), &launch_args);
             log::info!("[app] setup complete");
@@ -331,23 +331,23 @@ pub fn run() {
             commands::import_media,
             commands::paste_clipboard_image,
             commands::start_capture,
-            buddy::buddy_start_capture,
-            buddy::buddy_ball_tap,
-            buddy::buddy_is_armed,
-            buddy::buddy_show_result,
-            buddy::buddy_current_result,
-            buddy::buddy_remember_origin,
-            buddy::buddy_set_card_hit_rects,
-            buddy::buddy_sync_card_hit_test,
-            buddy::buddy_remember_ball_position,
-            buddy::buddy_remember_card_position,
-            buddy::buddy_sync_card_height,
-            buddy::buddy_speak,
-            buddy::buddy_stop_speaking,
-            buddy::buddy_close_card,
-            buddy::buddy_hide_ball,
-            buddy::buddy_show_ball_menu,
-            buddy::buddy_show_ball,
+            guide::guide_start_capture,
+            guide::guide_ball_tap,
+            guide::guide_is_armed,
+            guide::guide_show_result,
+            guide::guide_current_result,
+            guide::guide_remember_origin,
+            guide::guide_set_card_hit_rects,
+            guide::guide_sync_card_hit_test,
+            guide::guide_remember_ball_position,
+            guide::guide_remember_card_position,
+            guide::guide_sync_card_height,
+            guide::guide_speak,
+            guide::guide_stop_speaking,
+            guide::guide_close_card,
+            guide::guide_hide_ball,
+            guide::guide_show_ball_menu,
+            guide::guide_show_ball,
             commands::authorize_screenshot,
             commands::cancel_capture,
             commands::prepare_capture_annotation,
@@ -449,7 +449,7 @@ pub fn run() {
                 // A system login event can target an already-running app.
                 // Only its explicit login-item marker suppresses presentation;
                 // Dock clicks bring the library back only when the user opted
-                // into showing Kiri in the Dock.
+                // into showing please-guide-me in the Dock.
                 if startup_settings::is_autostart_launch(&[]) { return; }
                 if !app.state::<dock_settings::DockSettings>().is_visible() { return; }
                 if let Err(error) = show_library_window(app, "dock-reopen") {
@@ -487,7 +487,7 @@ fn show_library_window_inner(app: &tauri::AppHandle, reason: &str) -> Result<(),
                 "library",
                 tauri::WebviewUrl::App("index.html?window=library".into()),
             )
-            .title("kiri")
+            .title("please-guide-me")
             .inner_size(960.0, 640.0)
             .min_inner_size(820.0, 540.0)
             .center()
@@ -498,7 +498,7 @@ fn show_library_window_inner(app: &tauri::AppHandle, reason: &str) -> Result<(),
     };
     #[cfg(debug_assertions)]
     window
-        .set_title("Kiri (dev)")
+        .set_title("please-guide-me (dev)")
         .map_err(|error| format!("library window title could not be set: {error}"))?;
     window
         .show()
@@ -607,7 +607,7 @@ pub fn ensure_click_monitor(app: &tauri::AppHandle) -> tauri::Result<()> {
 /// Event contract with the overlay window (`index.html?window=keys`): event
 /// `keys-press`, payload `{ "combo": "<keycap label>" }`. It is emitted only
 /// while a recording is actively capturing, for the first key-down of a
-/// non-modifier key, and never for Kiri's own recording shortcuts. The label
+/// non-modifier key, and never for please-guide-me's own recording shortcuts. The label
 /// is formatted here and exists only for the overlay: it is never logged or
 /// written anywhere.
 pub fn ensure_key_monitor(app: &tauri::AppHandle) -> tauri::Result<()> {
@@ -643,7 +643,7 @@ pub fn ensure_key_monitor(app: &tauri::AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Kiri's own recording controls must stay out of the exported video, so the
+/// please-guide-me's own recording controls must stay out of the exported video, so the
 /// keys that control recording or annotations stay out of the overlay.
 fn is_recording_control_shortcut(app: &tauri::AppHandle, stroke: &crate::core::key_combo::KeyStroke) -> bool {
     app.state::<shortcut_settings::ShortcutBindings>()
@@ -836,7 +836,7 @@ fn linux_tray_paused_label(language: &str) -> &'static str {
 fn tray_tooltip(language: &str, phase: TrayRecordingPhase, elapsed: &str) -> String {
     let (recording, _, _) = linux_tray_recording_labels(language);
     match phase {
-        TrayRecordingPhase::Idle => "Kiri".to_owned(),
+        TrayRecordingPhase::Idle => "please-guide-me".to_owned(),
         TrayRecordingPhase::Recording => format!("{recording} · {elapsed}"),
         TrayRecordingPhase::Paused => format!("{} · {elapsed}", linux_tray_paused_label(language)),
     }
@@ -872,7 +872,7 @@ fn build_tray_menu(
     #[cfg(windows)]
     if !crate::windows_elevation::is_elevated() {
         // Windows only: the explicit, UAC-gated way to make shortcuts work
-        // over elevated windows. Hidden once Kiri already runs elevated.
+        // over elevated windows. Hidden once please-guide-me already runs elevated.
         menu.insert(
             &MenuItem::with_id(
                 app,
@@ -902,7 +902,7 @@ pub(crate) fn refresh_tray_menu(app: &tauri::AppHandle, language: &str) -> Resul
     {
         let tray = app
             .tray_by_id(MAIN_TRAY_ID)
-            .ok_or_else(|| "The Kiri tray icon is unavailable.".to_string())?;
+            .ok_or_else(|| "The please-guide-me tray icon is unavailable.".to_string())?;
         let menu = build_tray_menu(app, language, TrayRecordingPhase::Idle)
             .map_err(|error| error.to_string())?;
         tray.set_menu(Some(menu)).map_err(|error| error.to_string())
@@ -925,7 +925,7 @@ fn tray_recording_view() -> &'static std::sync::Mutex<TrayRecordingView> {
             phase: TrayRecordingPhase::Idle,
             elapsed: "00:00".to_owned(),
             language: String::new(),
-            tooltip: "Kiri".to_owned(),
+            tooltip: "please-guide-me".to_owned(),
         })
     })
 }
@@ -1059,7 +1059,7 @@ fn install_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
     };
     let mut builder = TrayIconBuilder::with_id(MAIN_TRAY_ID)
         .menu(&menu)
-        .tooltip("Kiri")
+        .tooltip("please-guide-me")
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open-library" => {
                 if let Err(error) = show_library_window(app, "tray") {
@@ -1185,7 +1185,7 @@ fn schedule_capture_mode(app: &tauri::AppHandle, source: &'static str, mode: sta
             // Keep the owned permit for the entire invocation. Drop
             // reopens scheduling on every success and failure path.
             let _permit = permit;
-            if let Err(error) = commands::start_capture_with_mode(handle, mode) {
+            if let Err(error) = commands::start_capture_with_mode(handle, mode, None) {
                 log::warn!("[{source}] capture start returned: {error}");
             }
         }) {
@@ -1205,7 +1205,7 @@ fn schedule_capture_mode(app: &tauri::AppHandle, source: &'static str, mode: sta
                 let target = handle.clone();
                 let _ = handle.run_on_main_thread(move || {
                     // CLI capture failures need a visible destination even on
-                    // desktops without a tray extension. Do not expose a Kiri
+                    // desktops without a tray extension. Do not expose a please-guide-me
                     // window in an unrelated recording already in progress.
                     let active = target.state::<AppState>().recording.lock().unwrap().configuration.is_some();
                     if !active {
@@ -1227,7 +1227,7 @@ fn schedule_capture_mode(app: &tauri::AppHandle, source: &'static str, mode: sta
             // Keep the owned permit for the entire queued invocation. Drop
             // reopens scheduling on every exit path.
             let _permit = permit;
-            if let Err(error) = commands::start_capture_with_mode(handle, mode) {
+            if let Err(error) = commands::start_capture_with_mode(handle, mode, None) {
                 log::warn!("[{source}] capture start returned: {error}");
             }
         }) {
@@ -1250,24 +1250,24 @@ where
 
 fn tray_labels(language: &str) -> (&'static str, &'static str, &'static str) {
     match language {
-        "zh-Hans" => ("打开素材库", "截图 / 录屏", "退出 Kiri"),
-        "ja" => ("ライブラリを開く", "キャプチャ", "Kiri を終了"),
-        "zh-Hant" => ("開啟素材庫", "截圖 / 錄影", "結束 Kiri"),
-        "de" => ("Bibliothek öffnen", "Aufnehmen", "Kiri beenden"),
-        "ko" => ("라이브러리 열기", "캡처", "Kiri 종료"),
-        "fr" => ("Ouvrir la bibliothèque", "Capturer", "Quitter Kiri"),
-        "ru" => ("Открыть библиотеку", "Захват", "Выйти из Kiri"),
-        "es" => ("Abrir biblioteca", "Capturar", "Salir de Kiri"),
-        "pt-BR" => ("Abrir biblioteca", "Capturar", "Sair do Kiri"),
-        "it" => ("Apri libreria", "Acquisisci", "Esci da Kiri"),
-        "th" => ("เปิดคลัง", "จับภาพ", "ออกจาก Kiri"),
-        "vi" => ("Mở thư viện", "Chụp màn hình", "Thoát Kiri"),
-        "id" => ("Buka Pustaka", "Tangkap", "Keluar dari Kiri"),
-        "tr" => ("Kitaplığı Aç", "Yakala", "Kiri'den Çık"),
-        "pl" => ("Otwórz bibliotekę", "Przechwyć", "Zakończ Kiri"),
-        "nl" => ("Bibliotheek openen", "Vastleggen", "Kiri afsluiten"),
-        "uk" => ("Відкрити бібліотеку", "Захопити", "Вийти з Kiri"),
-        _ => ("Open Library", "Capture", "Quit Kiri"),
+        "zh-Hans" => ("打开素材库", "截图 / 录屏", "退出 please-guide-me"),
+        "ja" => ("ライブラリを開く", "キャプチャ", "please-guide-me を終了"),
+        "zh-Hant" => ("開啟素材庫", "截圖 / 錄影", "結束 please-guide-me"),
+        "de" => ("Bibliothek öffnen", "Aufnehmen", "please-guide-me beenden"),
+        "ko" => ("라이브러리 열기", "캡처", "please-guide-me 종료"),
+        "fr" => ("Ouvrir la bibliothèque", "Capturer", "Quitter please-guide-me"),
+        "ru" => ("Открыть библиотеку", "Захват", "Выйти из please-guide-me"),
+        "es" => ("Abrir biblioteca", "Capturar", "Salir de please-guide-me"),
+        "pt-BR" => ("Abrir biblioteca", "Capturar", "Sair do please-guide-me"),
+        "it" => ("Apri libreria", "Acquisisci", "Esci da please-guide-me"),
+        "th" => ("เปิดคลัง", "จับภาพ", "ออกจาก please-guide-me"),
+        "vi" => ("Mở thư viện", "Chụp màn hình", "Thoát please-guide-me"),
+        "id" => ("Buka Pustaka", "Tangkap", "Keluar dari please-guide-me"),
+        "tr" => ("Kitaplığı Aç", "Yakala", "please-guide-me'den Çık"),
+        "pl" => ("Otwórz bibliotekę", "Przechwyć", "Zakończ please-guide-me"),
+        "nl" => ("Bibliotheek openen", "Vastleggen", "please-guide-me afsluiten"),
+        "uk" => ("Відкрити бібліотеку", "Захопити", "Вийти з please-guide-me"),
+        _ => ("Open Library", "Capture", "Quit please-guide-me"),
     }
 }
 
@@ -1350,14 +1350,14 @@ mod tests {
         let english = tray_labels("en");
         let english_rec = super::linux_tray_recording_labels("en");
         let english_paused = super::linux_tray_paused_label("en");
-        assert_eq!(english, ("Open Library", "Capture", "Quit Kiri"));
+        assert_eq!(english, ("Open Library", "Capture", "Quit please-guide-me"));
         assert_eq!(
             tray_labels("zh-Hans"),
-            ("打开素材库", "截图 / 录屏", "退出 Kiri")
+            ("打开素材库", "截图 / 录屏", "退出 please-guide-me")
         );
         assert_eq!(
             tray_labels("ja"),
-            ("ライブラリを開く", "キャプチャ", "Kiri を終了")
+            ("ライブラリを開く", "キャプチャ", "please-guide-me を終了")
         );
         assert_eq!(tray_labels("unknown"), english);
         for language in crate::core::locale::LANGUAGES {
@@ -1427,7 +1427,7 @@ mod tests {
 
     #[test]
     fn tray_tooltip_names_an_active_recording_and_idle_stays_neutral() {
-        assert_eq!(super::tray_tooltip("en", super::TrayRecordingPhase::Idle, "00:01"), "Kiri");
+        assert_eq!(super::tray_tooltip("en", super::TrayRecordingPhase::Idle, "00:01"), "please-guide-me");
         assert_eq!(
             super::tray_tooltip("en", super::TrayRecordingPhase::Recording, "00:01"),
             "Recording · 00:01"

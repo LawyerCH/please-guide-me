@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build and update one canonical Kiri installation without silently changing
+# Build and update one canonical please-guide-me installation without silently changing
 # the macOS code identity that owns its privacy grants.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd -P)"
-BUILD_APP="${KIRI_BUILD_APP:-$PROJECT_DIR/src-tauri/target/release/bundle/macos/kiri.app}"
-INSTALL_APP="${KIRI_INSTALL_PATH:-/Applications/Kiri.app}"
-EXPECTED_IDENTIFIER="io.yuxino.kiri"
+BUILD_APP="${PLEASE_GUIDE_ME_BUILD_APP:-${KIRI_BUILD_APP:-$PROJECT_DIR/src-tauri/target/release/bundle/macos/please-guide-me.app}}"
+INSTALL_APP="${PLEASE_GUIDE_ME_INSTALL_PATH:-/Applications/please-guide-me.app}"
+EXPECTED_IDENTIFIER="com.pleaseguideme.app"
 
 case "$INSTALL_APP" in
   /*/*.app) ;;
-  *) echo "install-app: KIRI_INSTALL_PATH must be an absolute .app path" >&2; exit 2 ;;
+  *) echo "install-app: PLEASE_GUIDE_ME_INSTALL_PATH must be an absolute .app path" >&2; exit 2 ;;
 esac
 [[ ! -L "$INSTALL_APP" ]] || {
   echo "install-app: the canonical app path cannot be a symbolic link" >&2
@@ -38,7 +38,7 @@ designated_requirement() {
     | /usr/bin/sed -n 's/^#*[[:space:]]*designated => //p'
 }
 
-verify_kiri_app() {
+verify_please_guide_me_app() {
   local app="$1"
   local requirement
   [[ -d "$app" && ! -L "$app" ]] || return 1
@@ -49,21 +49,21 @@ verify_kiri_app() {
 }
 
 cd "$PROJECT_DIR"
-if [[ -z "${KIRI_BUILD_APP:-}" ]]; then
+if [[ -z "${PLEASE_GUIDE_ME_BUILD_APP:-${KIRI_BUILD_APP:-}}" ]]; then
   "$SCRIPT_DIR/package-app.sh" --bundles app
 else
   case "$BUILD_APP" in
     /*/*.app) ;;
-    *) echo "install-app: KIRI_BUILD_APP must be an absolute .app path" >&2; exit 2 ;;
+    *) echo "install-app: PLEASE_GUIDE_ME_BUILD_APP must be an absolute .app path" >&2; exit 2 ;;
   esac
   [[ ! -L "$BUILD_APP" ]] || {
-    echo "install-app: KIRI_BUILD_APP cannot be a symbolic link" >&2
+    echo "install-app: PLEASE_GUIDE_ME_BUILD_APP cannot be a symbolic link" >&2
     exit 1
   }
   echo "install-app: using prebuilt package for exact-artifact acceptance"
 fi
-verify_kiri_app "$BUILD_APP" || {
-  echo "install-app: packaged Kiri is unsigned, ad-hoc, or otherwise invalid" >&2
+verify_please_guide_me_app "$BUILD_APP" || {
+  echo "install-app: packaged please-guide-me is unsigned, ad-hoc, or otherwise invalid" >&2
   exit 1
 }
 new_requirement="$(designated_requirement "$BUILD_APP")"
@@ -74,16 +74,16 @@ if [[ -e "$INSTALL_APP" && ! -d "$INSTALL_APP" ]]; then
 fi
 if [[ -d "$INSTALL_APP" ]]; then
   existing_requirement="$(designated_requirement "$INSTALL_APP" || true)"
-  if ! verify_kiri_app "$INSTALL_APP" || [[ "$existing_requirement" != "$new_requirement" ]]; then
-    if [[ "${KIRI_ALLOW_IDENTITY_CHANGE:-0}" != "1" ]]; then
+  if ! verify_please_guide_me_app "$INSTALL_APP" || [[ "$existing_requirement" != "$new_requirement" ]]; then
+    if [[ "${PLEASE_GUIDE_ME_ALLOW_IDENTITY_CHANGE:-${KIRI_ALLOW_IDENTITY_CHANGE:-0}}" != "1" ]]; then
       cat >&2 <<EOF
-install-app: refusing to replace Kiri with a different macOS code identity.
+install-app: refusing to replace please-guide-me with a different macOS code identity.
 
 Installed: ${existing_requirement:-<invalid or unsigned>}
 New:       $new_requirement
 
 A deliberate certificate migration requires one run with
-KIRI_ALLOW_IDENTITY_CHANGE=1 and may require one final macOS authorization.
+PLEASE_GUIDE_ME_ALLOW_IDENTITY_CHANGE=1 and may require one final macOS authorization.
 EOF
       exit 1
     fi
@@ -93,7 +93,7 @@ fi
 
 running_pids="$(/usr/bin/pgrep -U "$(/usr/bin/id -u)" -x kiri || true)"
 if [[ -n "$running_pids" ]]; then
-  echo "install-app: quit every running Kiri copy before installing (PID ${running_pids//$'\n'/, })" >&2
+  echo "install-app: quit every running please-guide-me copy before installing (PID ${running_pids//$'\n'/, })" >&2
   exit 1
 fi
 
@@ -119,7 +119,7 @@ cleanup() {
 trap cleanup EXIT
 
 /usr/bin/ditto "$BUILD_APP" "$staged_app"
-verify_kiri_app "$staged_app" || {
+verify_please_guide_me_app "$staged_app" || {
   echo "install-app: staged app failed signature verification" >&2
   exit 1
 }
@@ -137,7 +137,7 @@ if ! /bin/mv "$staged_app" "$INSTALL_APP"; then
   exit 1
 fi
 
-if ! verify_kiri_app "$INSTALL_APP" \
+if ! verify_please_guide_me_app "$INSTALL_APP" \
   || [[ "$(designated_requirement "$INSTALL_APP")" != "$new_requirement" ]]; then
   /bin/rm -rf "$INSTALL_APP"
   [[ ! -d "$previous_app" ]] || /bin/mv "$previous_app" "$INSTALL_APP"
@@ -147,5 +147,5 @@ fi
 
 install_committed=1
 /bin/rm -rf "$previous_app"
-echo "installed stable Kiri app: $INSTALL_APP"
+echo "installed stable please-guide-me app: $INSTALL_APP"
 echo "designated requirement: $new_requirement"

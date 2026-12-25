@@ -1,4 +1,4 @@
-//! Property-based and exhaustive invariant verification covering core Kiri
+//! Property-based and exhaustive invariant verification covering core please-guide-me
 //! state machines, geometry, security boundaries, and historical bug classes.
 //!
 //! Uses a deterministic SplitMix64 generator with zero external crate

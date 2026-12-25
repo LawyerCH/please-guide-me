@@ -1,4 +1,4 @@
-//! Explicit, OS-owned login startup. Merely launching Kiri never registers it.
+//! Explicit, OS-owned login startup. Merely launching please-guide-me never registers it.
 use tauri::WebviewWindow;
 
 const LOAD_ERROR: &str = "Couldn't load startup settings.";
@@ -121,7 +121,7 @@ mod native {
         if unsafe { kiri_startup_open_settings() } {
             Ok(())
         } else {
-            Err("This process is not an installed Kiri app bundle".into())
+            Err("This process is not an installed please-guide-me app bundle".into())
         }
     }
 
@@ -164,7 +164,7 @@ mod native {
     const RUN: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
     const APPROVED: PCWSTR =
         w!("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run");
-    const VALUE: PCWSTR = w!("io.yuxino.kiri");
+    const VALUE: PCWSTR = w!("com.pleaseguideme.app");
 
     fn read(subkey: PCWSTR, expected: REG_VALUE_TYPE) -> Result<Option<Vec<u8>>, String> {
         let mut kind = REG_VALUE_TYPE::default();
@@ -306,8 +306,8 @@ mod linux_entry {
         path::{Path, PathBuf},
     };
 
-    const FILE_NAME: &str = "io.yuxino.kiri.desktop";
-    const OWNER: &str = "X-Kiri-Autostart";
+    const FILE_NAME: &str = "com.pleaseguideme.app.desktop";
+    const OWNER: &str = "X-PleaseGuideMe-Autostart";
     const MAX_ENTRY_SIZE: u64 = 65536;
 
     fn entry_path(config: &Path) -> PathBuf {
@@ -341,7 +341,7 @@ mod linux_entry {
     }
 
     fn render(executable: &Path, enabled: bool) -> Result<String, String> {
-        Ok(format!("[Desktop Entry]\nType=Application\nName=Kiri\nExec={}\nTerminal=false\nHidden={}\n{OWNER}=true\n", exec_value(executable)?, !enabled))
+        Ok(format!("[Desktop Entry]\nType=Application\nName=please-guide-me\nExec={}\nTerminal=false\nHidden={}\n{OWNER}=true\n", exec_value(executable)?, !enabled))
     }
 
     fn read(config: &Path) -> Result<Option<String>, String> {
@@ -381,7 +381,7 @@ mod linux_entry {
             }
         }
         if values.get(OWNER) != Some(&"true") {
-            return Err("The startup entry is not managed by Kiri".into());
+            return Err("The startup entry is not managed by please-guide-me".into());
         }
         Ok(values)
     }

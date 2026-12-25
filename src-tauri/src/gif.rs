@@ -334,7 +334,7 @@ pub fn export_gif_controlled(video: &Path, max_long_edge: u32, fps: u32,
         Ok(duration)
     })();
     if result.is_err() { let _ = std::fs::remove_file(&out_path); }
-    Ok((out_path, result.context("Kiri could not create the GIF file.")?))
+    Ok((out_path, result.context("please-guide-me could not create the GIF file.")?))
 }
 
 // Hold one decoded image until the next timestamp gives its actual duration.

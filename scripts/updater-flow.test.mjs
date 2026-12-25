@@ -25,7 +25,7 @@ test("downloads and installs remain separate signed user actions", () => {
   assert.doesNotMatch(settings, /downloadAndInstall/);
   assert.doesNotMatch(ipc, /check_for_updates|checkForUpdates/);
   assert.doesNotMatch(rust, /api\.github\.com|check_for_updates/);
-  assert.match(rust, /github\.com\/yuxino\/kiri\/releases\/latest/);
+  assert.match(rust, /github\.com\/your-github-owner\/please-guide-me\/releases\/latest/);
   assert.match(lib, /tauri_plugin_updater::Builder::new\(\)\.build\(\)/);
   assert.match(lib, /tauri_plugin_process::init\(\)/);
 });
@@ -40,7 +40,7 @@ test("updater configuration is fixed, HTTPS-only, and least-privileged", () => {
   assert.equal(config.bundle.createUpdaterArtifacts, true);
   assert.equal(config.plugins.updater.windows.installMode, "passive");
   assert.deepEqual(config.plugins.updater.endpoints, [
-    "https://github.com/yuxino/kiri/releases/latest/download/latest.json",
+    "https://github.com/your-github-owner/please-guide-me/releases/latest/download/latest.json",
   ]);
   assert.match(decodedPublicKey, /^untrusted comment: minisign public key:/);
   assert.equal(decodedPublicKey.includes("PRIVATE KEY"), false);
@@ -69,7 +69,7 @@ test("CI signs updater artifacts without exposing a private key", () => {
   assert.match(release, /uploadUpdaterJson:\s*true/);
   assert.match(release, /uploadUpdaterSignatures:\s*true/);
   assert.match(packager, /security find-generic-password/);
-  assert.match(packager, /kiri\.app\.tar\.gz/);
+  assert.match(packager, /please-guide-me\.app\.tar\.gz/);
   assert.match(packager, /TAURI_SIGNING_PRIVATE_KEY_PASSWORD/);
 });
 
@@ -247,7 +247,7 @@ test('opening a visible panel discovers an update without downloading it', async
   const h = updaterHarness(false, false, false, { visible: true });
   h.render(); await settleRequests(); h.render(); await settleRequests();
   assert.equal(h.checks(), 1);
-  assert.ok(nodes(h.render()).includes('Kiri v9.9.9 is available.'));
+  assert.ok(nodes(h.render()).includes('please-guide-me v9.9.9 is available.'));
   assert.equal(h.downloads(), 0);
   assert.deepEqual(h.installs, []);
   h.focus(); h.focus(); await settleRequests();
@@ -284,7 +284,7 @@ test('automatic failures stay quiet and retry only on a later panel activation',
   const h = updaterHarness(false,false,false,{visible:true,globals:{Date:{now:()=>now}},check:async()=>{throw Error('offline');}});
   h.render(); await settleRequests(); h.render(); await settleRequests();
   assert.equal(h.checks(),1);
-  assert.ok(nodes(h.render()).includes('Opening Kiri checks for updates.'));
+  assert.ok(nodes(h.render()).includes('Opening please-guide-me checks for updates.'));
   assert.equal(nodes(h.render()).some(n=>n?.props?.role==='alert'),false);
   now += 299999; h.focus(); await settleRequests(); assert.equal(h.checks(),1);
   now += 1; h.focus(); await settleRequests(); assert.equal(h.checks(),2);
@@ -295,7 +295,7 @@ test('a successful no-update check is cached for six hours without a timer', asy
   let now = 1000;
   const h = updaterHarness(false,false,false,{visible:true,globals:{Date:{now:()=>now}},check:async()=>null});
   h.render(); await settleRequests(); h.render(); await settleRequests();
-  assert.equal(h.checks(),1); assert.ok(nodes(h.render()).includes('Kiri v1.5.0 is up to date.'));
+  assert.equal(h.checks(),1); assert.ok(nodes(h.render()).includes('please-guide-me v1.5.0 is up to date.'));
   now += 6*60*60*1000-1; h.focus(); await settleRequests(); assert.equal(h.checks(),1);
   now += 1; h.focus(); await settleRequests(); assert.equal(h.checks(),2);
   h.unmount();

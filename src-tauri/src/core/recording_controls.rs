@@ -162,7 +162,7 @@ fn outside_candidate(screen: Rect, region: Rect, size: (f64, f64), x: f64, y: f6
 /// Place recording controls in global logical points so the window cannot be
 /// encoded. Linux capture is cropped to the selection and cannot exclude a
 /// window that overlaps it. macOS and Windows keep using [`controls_frame`],
-/// which may sit inside the region because those captures skip Kiri's windows.
+/// which may sit inside the region because those captures skip please-guide-me's windows.
 pub fn controls_frame_outside_capture(screen: Rect, region: Rect, size: (f64, f64)) -> Option<Rect> {
     if !finite_positive(screen) || !finite_positive(region) || !size.0.is_finite() || !size.1.is_finite()
         || size.0 < MIN_VISIBLE_CONTROLS_WIDTH || size.1 < MIN_VISIBLE_CONTROLS_HEIGHT

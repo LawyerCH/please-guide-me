@@ -1,0 +1,25 @@
+{
+  "kitVersion": "0.2.1",
+  "clients": [
+    { "dir": ".claude/skills", "label": "Claude Code" },
+    { "dir": ".trae/skills", "label": "Trae" }
+  ],
+  "skills": ["tauri-dev", "backend-dev", "frontend-design", "guide-dev"],
+  "entryPointers": [
+    { "file": "AGENTS.md", "note": "常驻规则唯一权威源，必须存在" },
+    { "file": "CLAUDE.md", "needle": "@AGENTS.md" },
+    { "file": ".trae/rules/agents.md", "needle": ".agents/rules" }
+  ],
+  "machineCheckScripts": [
+    "scripts/agents/check-agent-mechanism.mjs",
+    "scripts/qa/check-guide-boundaries.mjs"
+  ],
+  "gateScripts": [
+    { "script": "scripts/sync-agent-entry.mjs", "args": ["--check"], "label": "stub 与入口指针" },
+    { "script": "scripts/handoff.mjs", "args": ["check"], "label": "交接包体检" },
+    { "script": "scripts/agents/check-repo-invariants.mjs", "label": "常驻红线与文档预算" },
+    { "script": "scripts/agents/check-agent-mechanism.mjs", "label": "规则机制自检" },
+    { "script": "scripts/qa/check-guide-boundaries.mjs", "label": "guide 领域边界" },
+    { "script": "scripts/agents/check-project.mjs", "label": "项目全量检查" }
+  ]
+}

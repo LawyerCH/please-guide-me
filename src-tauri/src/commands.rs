@@ -98,6 +98,7 @@ pub struct CaptureContextDto {
     pub pixel_height: i64,
     pub window_rects: Vec<RectDto>,
     pub source_application: Option<String>,
+    pub guide_hint: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -511,7 +512,7 @@ pub fn open_asset(app: AppHandle, id: String) -> Result<(), String> {
     let win_w = (win_h * aspect).clamp(360.0, 1200.0);
     let asset_id = asset.id;
     let window_title = format!(
-        "{} — Kiri",
+        "{} — please-guide-me",
         asset.title.as_deref().unwrap_or(&asset.filename)
     );
     std::thread::Builder::new()
@@ -629,7 +630,7 @@ async fn open_pinned_screenshot(app: AppHandle, id: String) -> Result<(), String
         }
         let builder = WebviewWindowBuilder::new(&app, label,
             WebviewUrl::App(format!("index.html?window=pin&id={asset_id}").into()))
-            .title("Pinned Screenshot — Kiri")
+            .title("Pinned Screenshot — please-guide-me")
             .inner_size(width, height)
             .min_inner_size(80.0, 60.0)
             // GTK needs resizable windows for both native and programmatic
@@ -2074,28 +2075,21 @@ fn capture_context(session: &CaptureSession) -> CaptureContextDto {
         pixel_height: display.pixel_height,
         window_rects: display.window_rects.iter().map(RectDto::from).collect(),
         source_application: session.source_application.clone(),
+        guide_hint: session.guide_hint.clone(),
     }
 }
 
 #[cfg(not(target_os = "linux"))]
 #[tauri::command]
 pub fn start_capture(app: AppHandle) -> Result<CaptureContextDto, String> {
-    start_capture_with_mode(app, crate::state::CaptureMode::Screenshot)
+    start_capture_with_mode(app, crate::state::CaptureMode::Screenshot, None)
 }
 
+/// `origin_override` lets floating helpers such as the Guide ball report the app
+/// that was frontmost before their always-on-top ball took the click, so focus
+/// returns to that app instead of raising the please-guide-me library afterward.
 #[cfg(not(target_os = "linux"))]
 pub(crate) fn start_capture_with_mode(
-    app: AppHandle,
-    initial_mode: crate::state::CaptureMode,
-) -> Result<CaptureContextDto, String> {
-    start_capture_with_mode_from(app, initial_mode, None)
-}
-
-/// `origin_override` lets floating helpers such as BuddyGuide report the app
-/// that was frontmost before their always-on-top ball took the click, so focus
-/// returns to that app instead of raising Kiri's library afterward.
-#[cfg(not(target_os = "linux"))]
-pub(crate) fn start_capture_with_mode_from(
     app: AppHandle,
     initial_mode: crate::state::CaptureMode,
     origin_override: Option<(u32, Option<String>)>,
@@ -2163,12 +2157,12 @@ pub(crate) fn start_capture_with_mode_from(
         match crate::capture::current::check_capture_permission() {
             PermissionState::Authorized => {}
             PermissionState::RestartRequired => {
-                let message = "Screen Recording access was granted. Quit and reopen Kiri once to finish enabling capture.";
+                let message = "Screen Recording access was granted. Quit and reopen please-guide-me once to finish enabling capture.";
                 emit_error(&app, message.into(), Some(RecoveryAction::QuitKiri));
                 return Err(message.into());
             }
             PermissionState::SettingsRequired => {
-                let message = "Screen Recording is off. Enable Kiri in System Settings, then quit and reopen it once.";
+                let message = "Screen Recording is off. Enable please-guide-me in System Settings, then quit and reopen it once.";
                 emit_error(&app, message.into(), Some(RecoveryAction::OpenSettings));
                 return Err(message.into());
             }
@@ -2182,8 +2176,8 @@ pub(crate) fn start_capture_with_mode_from(
             .unwrap_or((None, None)),
     };
     let was_kiri_frontmost = pid == Some(std::process::id());
-    let hidden_windows = if initial_mode == crate::state::CaptureMode::Buddy {
-        hide_buddy_capture_windows(&app)?
+    let hidden_windows = if initial_mode == crate::state::CaptureMode::Guide {
+        hide_guide_capture_windows(&app)?
     } else {
         hide_library_windows(&app)?
     };
@@ -2438,6 +2432,12 @@ fn finish_frozen_capture(
     );
 
     let capture_id = uuid::Uuid::new_v4();
+    let guide_hint = if initial_mode == crate::state::CaptureMode::Guide {
+        let guide_state = app.state::<crate::guide::GuideState>();
+        crate::guide::capture_hint_for_state(&guide_state)
+    } else {
+        None
+    };
     let context = CaptureContextDto {
         capture_id,
         initial_mode,
@@ -2448,6 +2448,7 @@ fn finish_frozen_capture(
         pixel_height: display.pixel_height,
         window_rects: display.window_rects.iter().map(RectDto::from).collect(),
         source_application: name.clone(),
+        guide_hint: guide_hint.clone(),
     };
 
     let overlay_frame = display.screen_frame;
@@ -2469,6 +2470,7 @@ fn finish_frozen_capture(
             initial_mode,
             display,
             source_application: name,
+            guide_hint,
             return_pid: pid,
             was_kiri_frontmost,
             hidden_windows,
@@ -2500,7 +2502,7 @@ fn finish_frozen_capture(
         return Err(error.to_string());
     }
     // Windows needs explicit activation so the overlay receives keyboard
-    // input. On macOS, activating Kiri here can leave another application's
+    // input. On macOS, activating please-guide-me here can leave another application's
     // native full-screen Space. The AppKit transient policy orders the overlay
     // above that Space without activation; clicking the overlay then gives it
     // normal interaction focus without a Space switch.
@@ -2511,9 +2513,9 @@ fn finish_frozen_capture(
     Ok(context)
 }
 
-fn hide_buddy_capture_windows(app: &AppHandle) -> Result<Vec<String>, String> {
+fn hide_guide_capture_windows(app: &AppHandle) -> Result<Vec<String>, String> {
     let mut hidden = Vec::new();
-    let Some(ball) = app.get_webview_window("buddy-ball") else {
+    let Some(ball) = app.get_webview_window("guide-ball") else {
         return Ok(hidden);
     };
     if !ball.is_visible().unwrap_or(false) {
@@ -2525,11 +2527,11 @@ fn hide_buddy_capture_windows(app: &AppHandle) -> Result<Vec<String>, String> {
     let result = ball.hide().map_err(anyhow::Error::from);
     if let Err(error) = result {
         let message = format!("Screen capture could not start: {error}");
-        log::error!("start_capture: hide buddy ball failed: {error:#}");
+        log::error!("start_capture: hide guide ball failed: {error:#}");
         emit_error(app, message.clone(), None);
         return Err(message);
     }
-    hidden.push("buddy-ball".to_string());
+    hidden.push("guide-ball".to_string());
     Ok(hidden)
 }
 
@@ -2575,7 +2577,7 @@ pub(crate) fn restore_capture_origin(
             {
                 // Off the UI thread show() only queues a request. This getter
                 // acknowledges it on the same queue before native focus returns
-                // to the source, so a delayed show cannot activate Kiri afterward.
+                // to the source, so a delayed show cannot activate please-guide-me afterward.
                 match window.show().and_then(|()| window.is_visible()) {
                     Ok(true) => {}
                     Ok(false) => log::warn!(
@@ -2602,7 +2604,7 @@ pub(crate) fn restore_capture_origin(
             let _ = window.set_focus();
         }
     } else if let Some(pid) = return_pid {
-        // Showing a previously visible Kiri window may activate the process on
+        // Showing a previously visible please-guide-me window may activate the process on
         // some systems. Restore the original external app after all windows
         // have returned to their pre-capture visibility.
         platform::activate_application(pid);
@@ -4264,7 +4266,7 @@ pub async fn start_recording_flow(
             }
             Ok(platform::MicrophoneAccess::Denied) | Err(_) => {
                 let message =
-                    "Microphone access is off. Enable Kiri in System Settings to record your microphone.";
+                    "Microphone access is off. Enable please-guide-me in System Settings to record your microphone.";
                 emit_error(
                     &app,
                     message.into(),
@@ -5364,7 +5366,7 @@ pub async fn begin_recording(app: AppHandle, session_id: Option<uuid::Uuid>) -> 
             }
             #[cfg(target_os = "linux")]
             {
-                // The crop cannot exclude Kiri windows. Show the same controls
+                // The crop cannot exclude please-guide-me windows. Show the same controls
                 // and outline only when they sit outside the selection.
                 let region = recording_region_frame(&configuration);
                 let plan = crate::core::recording_controls::linux_recording_indicator(
@@ -5441,7 +5443,7 @@ pub async fn begin_recording(app: AppHandle, session_id: Option<uuid::Uuid>) -> 
         // every launch).
         if let Err(error) = crate::ensure_click_monitor(&app) {
             log::error!("recording: global click monitor unavailable: {error}");
-            let message = "Input Monitoring is off. Enable Kiri in System Settings to highlight clicks while recording.";
+            let message = "Input Monitoring is off. Enable please-guide-me in System Settings to highlight clicks while recording.";
             #[cfg(target_os = "macos")]
             let recovery = Some(RecoveryAction::OpenInputMonitoringSettings);
             #[cfg(any(windows, target_os = "linux"))]
@@ -5460,7 +5462,7 @@ pub async fn begin_recording(app: AppHandle, session_id: Option<uuid::Uuid>) -> 
             log::error!("recording: global key monitor unavailable: {error}");
             #[cfg(target_os = "macos")]
             let (message, recovery) = (
-                "Input Monitoring is off. Enable Kiri in System Settings to show keystrokes while recording.",
+                "Input Monitoring is off. Enable please-guide-me in System Settings to show keystrokes while recording.",
                 Some(RecoveryAction::OpenInputMonitoringSettings),
             );
             #[cfg(not(target_os = "macos"))]
@@ -5661,7 +5663,7 @@ async fn pause_recording_session(app: AppHandle, expected_session: Option<uuid::
             ),
             Ok(false) => ("Could not pause screen recording.".to_string(), None),
             Err(recovery_error) => (
-                "Could not pause screen recording. Kiri kept the completed sections so they are not lost."
+                "Could not pause screen recording. please-guide-me kept the completed sections so they are not lost."
                     .to_string(),
                 Some(recovery_error),
             ),
@@ -6034,7 +6036,7 @@ fn stop_recording_session(
                 },
                 Err(recovery_error) => {
                     log::error!("recording: partial recording recovery failed: {recovery_error}");
-                    "Could not save the recording. Kiri kept the completed sections so they are not lost."
+                    "Could not save the recording. please-guide-me kept the completed sections so they are not lost."
                         .to_string()
                 }
             };
@@ -6798,7 +6800,7 @@ pub async fn authorize_screenshot(window: WebviewWindow) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     {
         if !window.is_focused().unwrap_or(false) {
-            return Err("Focus the Kiri Library before requesting screenshot access.".into());
+            return Err("Focus the please-guide-me Library before requesting screenshot access.".into());
         }
         let state = window.state::<AppState>();
         let _start_permit = state
@@ -7116,7 +7118,7 @@ mod command_security_tests {
                 screen_frame: Rect::new(0.0, 0.0, 4.0, 3.0), window_rects: Vec::new(),
                 display_id: 1, display_identity: None, backing_scale: 2.0,
             },
-            source_application: Some("Test source".into()), return_pid: Some(123),
+            source_application: Some("Test source".into()), guide_hint: None, return_pid: Some(123),
             was_kiri_frontmost: false, hidden_windows: vec!["library".into()],
             overlay_labels: vec!["overlay".into()], annotation: None,
         };

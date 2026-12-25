@@ -1,0 +1,5 @@
+# tauri-desktop 规则 — Stub（Trae 入口）
+
+> ⚠️ **本文件是分发 stub，不是规则源**。所有修改请到 `.agents/rules/tauri-desktop.md`。
+
+**先读**：根目录 `AGENTS.md`（铁律）。

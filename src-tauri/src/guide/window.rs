@@ -1,0 +1,354 @@
+//! Floating ball and result card windows: creation, placement and hit testing support.
+
+use super::*;
+
+fn card_height(app: &AppHandle) -> f64 {
+    app.state::<GuideState>()
+        .card_height
+        .lock()
+        .ok()
+        .and_then(|height| *height)
+        .unwrap_or(CARD_HEIGHT)
+        .clamp(220.0, 760.0)
+}
+
+/// Logical bounds and backing scale of the display that owns the floating ball.
+pub(super) fn primary_display_bounds(app: &AppHandle) -> Result<(f64, f64, f64, f64, f64), String> {
+    match app
+        .primary_monitor()
+        .map_err(|error| error.to_string())?
+    {
+        Some(monitor) => {
+            let scale = monitor.scale_factor().max(f64::EPSILON);
+            let x = monitor.position().x as f64 / scale;
+            let y = monitor.position().y as f64 / scale;
+            let width = monitor.size().width as f64 / scale;
+            let height = monitor.size().height as f64 / scale;
+            Ok((x, y, width, height, scale))
+        }
+        None => Ok((0.0, 0.0, 1440.0, 900.0, 1.0)),
+    }
+}
+
+pub(super) fn set_card_click_through(card: &WebviewWindow, ignore: bool) {
+    #[cfg(not(target_os = "linux"))]
+    let _ = card.set_ignore_cursor_events(ignore);
+    #[cfg(target_os = "linux")]
+    let _ = (card, ignore);
+}
+
+pub(super) fn clear_card_hit_rects(app: &AppHandle) {
+    if let Ok(mut rects) = app.state::<GuideState>().hit_rects.lock() {
+        rects.clear();
+    }
+    if let Some(card) = app.get_webview_window("guide-card") {
+        set_card_click_through(&card, true);
+    }
+}
+
+pub(super) fn place_ball(app: &AppHandle) -> Result<(), String> {
+    let Some(ball) = app.get_webview_window("guide-ball") else {
+        return Ok(());
+    };
+    let (origin_x, origin_y, display_w, display_h, _) = primary_display_bounds(app)?;
+    let margin = 18.0;
+    let bottom_margin = 96.0;
+    let default_x = (origin_x + display_w - BALL_SIZE - margin).max(origin_x);
+    let default_y = (origin_y + display_h - BALL_SIZE - bottom_margin).max(origin_y);
+    let min_x = origin_x + 8.0;
+    let min_y = origin_y + 8.0;
+    let max_x = (origin_x + display_w - BALL_SIZE - 8.0).max(min_x);
+    let max_y = (origin_y + display_h - BALL_SIZE - 8.0).max(min_y);
+    let manual = app
+        .state::<GuideState>()
+        .ball_position
+        .lock()
+        .ok()
+        .and_then(|position| *position);
+    let (x, y) = match manual {
+        Some((manual_x, manual_y)) if manual_x.is_finite() && manual_y.is_finite() => (
+            manual_x.clamp(min_x, max_x),
+            manual_y.clamp(min_y, max_y),
+        ),
+        _ => (default_x, default_y),
+    };
+    ball.set_position(LogicalPosition::new(x, y))
+        .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+pub(super) fn create_ball_window(app: &AppHandle) -> Result<(), String> {
+    let policy = TransientWindowRole::CompletionFeedback;
+    let window = WebviewWindowBuilder::new(
+        app,
+        "guide-ball",
+        WebviewUrl::App("index.html?window=guide-ball".into()),
+    )
+    .title("指路球 Guide")
+    .inner_size(BALL_SIZE, BALL_SIZE)
+    .decorations(false)
+    .transparent(true)
+    .shadow(false)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .resizable(false)
+    .focused(false)
+    .accept_first_mouse(true)
+    .visible(false)
+    .build()
+    .map_err(|error| format!("Could not create Guide ball: {error}"))?;
+    window.on_menu_event(|window, event| match event.id().as_ref() {
+        BALL_MENU_CANCEL_ARMED => {
+            if let Err(error) = set_armed(window.app_handle(), false) {
+                log::error!("[guide] cancel armed failed: {error}");
+            }
+        }
+        BALL_MENU_OPEN_LIBRARY => {
+            let _ = set_armed(window.app_handle(), false);
+            if let Err(error) =
+                crate::show_library_window(window.app_handle(), "guide-ball-menu")
+            {
+                log::error!("[guide] control panel open failed: {error}");
+            }
+        }
+        BALL_MENU_HIDE_BALL => {
+            let _ = set_armed(window.app_handle(), false);
+            if let Err(error) = window.hide() {
+                log::error!("[guide] hide ball failed: {error}");
+            }
+        }
+        _ => {}
+    });
+    platform::configure_transient_window(&window, policy);
+    platform::set_window_capture_excluded(app, "guide-ball", true);
+    place_ball(app)?;
+    platform::show_window_without_activation(app, "guide-ball", policy);
+    Ok(())
+}
+
+pub fn ensure_ball_window(app: &AppHandle) -> Result<(), String> {
+    if app.get_webview_window("guide-ball").is_some() {
+        return Ok(());
+    }
+    create_ball_window(app)
+}
+
+#[tauri::command]
+pub fn guide_show_ball(app: AppHandle) -> Result<(), String> {
+    if app.get_webview_window("guide-ball").is_none() {
+        create_ball_window(&app)?;
+        return Ok(());
+    }
+    place_ball(&app)?;
+    platform::show_window_without_activation(&app, "guide-ball", TransientWindowRole::CompletionFeedback);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn guide_hide_ball(app: AppHandle) -> Result<(), String> {
+    let _ = set_armed(&app, false);
+    if let Some(ball) = app.get_webview_window("guide-ball") {
+        ball.hide().map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn guide_show_ball_menu(app: AppHandle) -> Result<(), String> {
+    let Some(ball) = app.get_webview_window("guide-ball") else {
+        return Ok(());
+    };
+    let armed = app
+        .state::<GuideState>()
+        .armed
+        .lock()
+        .map(|armed| *armed)
+        .unwrap_or(false);
+    let open_library = MenuItem::with_id(
+        &app,
+        BALL_MENU_OPEN_LIBRARY,
+        "打开控制面板",
+        true,
+        None::<&str>,
+    )
+    .map_err(|error| error.to_string())?;
+    let hide_ball =
+        MenuItem::with_id(&app, BALL_MENU_HIDE_BALL, "隐藏悬浮球", true, None::<&str>)
+            .map_err(|error| error.to_string())?;
+    let cancel_armed = if armed {
+        Some(
+            MenuItem::with_id(&app, BALL_MENU_CANCEL_ARMED, "取消待命", true, None::<&str>)
+                .map_err(|error| error.to_string())?,
+        )
+    } else {
+        None
+    };
+    let menu = if let Some(cancel) = cancel_armed.as_ref() {
+        Menu::with_items(&app, &[cancel, &open_library, &hide_ball])
+    } else {
+        Menu::with_items(&app, &[&open_library, &hide_ball])
+    }
+    .map_err(|error| error.to_string())?;
+    // Open above the ball instead of at the pointer, otherwise the menu covers
+    // the top half of the 80pt ball. Position is relative to the ball window's
+    // top-left corner; right edges align with an 8pt gap.
+    let menu_position = if cancel_armed.is_some() {
+        LogicalPosition::new(-32.0, -88.0)
+    } else {
+        LogicalPosition::new(-32.0, -66.0)
+    };
+    platform::set_window_below_popup_menu(&ball, true);
+    let result = ball
+        .popup_menu_at(&menu, menu_position)
+        .map_err(|error| error.to_string());
+    platform::set_window_below_popup_menu(&ball, false);
+    result
+}
+
+/// A tap on the floating ball arms first; the next tap freezes the screen and
+/// enters region selection. A drag never reaches this command.
+#[tauri::command]
+pub fn guide_ball_tap(app: AppHandle) -> Result<bool, String> {
+    let armed = {
+        let state = app.state::<GuideState>();
+        let value = *state
+            .armed
+            .lock()
+            .map_err(|_| "Guide 待命状态不可用".to_string())?;
+        value
+    };
+    if armed {
+        freeze_and_start_capture(&app)?;
+        Ok(false)
+    } else {
+        set_armed(&app, true)
+    }
+}
+
+#[tauri::command]
+pub fn guide_is_armed(app: AppHandle) -> bool {
+    app.state::<GuideState>()
+        .armed
+        .lock()
+        .map(|armed| *armed)
+        .unwrap_or(false)
+}
+
+/// Re-select from a visible card without another arming click: freeze the
+/// current screen and re-read the target application immediately.
+#[tauri::command]
+pub fn guide_start_capture(app: AppHandle) -> Result<(), String> {
+    freeze_and_start_capture(&app)
+}
+
+pub(super) fn default_card_origin(app: &AppHandle) -> Result<(f64, f64), String> {
+    let (origin_x, origin_y, display_w, display_h, _) = primary_display_bounds(app)?;
+    let (ball_x, ball_y) = app
+        .get_webview_window("guide-ball")
+        .and_then(|ball| {
+            let scale = ball.scale_factor().ok()?;
+            let position = ball.outer_position().ok()?;
+            Some((position.x as f64 / scale, position.y as f64 / scale))
+        })
+        .unwrap_or_else(|| {
+            (
+                origin_x + (display_w - BALL_SIZE - 18.0).max(0.0),
+                origin_y + (display_h - BALL_SIZE - 96.0).max(0.0),
+            )
+        });
+    let height = card_height(app);
+    let min_x = origin_x + 8.0;
+    let min_y = origin_y + 8.0;
+    let max_x = (origin_x + display_w - CARD_WIDTH - 8.0).max(min_x);
+    let max_y = (origin_y + display_h - height - 8.0).max(min_y);
+    // Default: right edges aligned with the ball, sitting just above it.
+    let x = (ball_x + BALL_SIZE - CARD_WIDTH).clamp(min_x, max_x);
+    let y = (ball_y - height - 12.0).clamp(min_y, max_y);
+    Ok((x, y))
+}
+
+pub(super) fn position_card(card: &WebviewWindow, app: &AppHandle) -> Result<(), String> {
+    let height = card_height(app);
+    let (origin_x, origin_y, display_w, display_h, scale) = primary_display_bounds(app)?;
+    let min_x = origin_x + 8.0;
+    let min_y = origin_y + 8.0;
+    let max_x = (origin_x + display_w - CARD_WIDTH - 8.0).max(min_x);
+    let max_y = (origin_y + display_h - height - 8.0).max(min_y);
+    let manual = app
+        .state::<GuideState>()
+        .manual_position
+        .lock()
+        .ok()
+        .and_then(|position| *position);
+    let (x, y) = match manual {
+        Some((manual_x, manual_y)) if manual_x.is_finite() && manual_y.is_finite() => (
+            manual_x.clamp(min_x, max_x),
+            manual_y.clamp(min_y, max_y),
+        ),
+        _ => default_card_origin(app)?,
+    };
+
+    card.set_position(LogicalPosition::new(x, y))
+        .map_err(|error| error.to_string())?;
+    log::info!("[guide] card position x={x:.1} y={y:.1} height={height:.0}");
+    platform::place_transient_window(
+        card,
+        crate::core::geometry::Rect {
+            x,
+            y,
+            width: CARD_WIDTH,
+            height,
+        },
+        scale,
+    )
+    .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+pub(super) fn reset_card_height(app: &AppHandle) {
+    if let Ok(mut height) = app.state::<GuideState>().card_height.lock() {
+        *height = None;
+    }
+}
+
+pub(super) fn create_or_update_card(
+    app: &AppHandle,
+    result: &GuideResultDto,
+) -> Result<(), String> {
+    let policy = TransientWindowRole::CompletionFeedback;
+    reset_card_height(app);
+    if let Some(card) = app.get_webview_window("guide-card") {
+        clear_card_hit_rects(app);
+        let _ = card.set_size(LogicalSize::new(CARD_WIDTH, CARD_HEIGHT));
+        position_card(&card, app)?;
+        let _ = card.emit("guide-result", result);
+        platform::show_window_without_activation(app, "guide-card", policy);
+        return Ok(());
+    }
+
+    let card = WebviewWindowBuilder::new(
+        app,
+        "guide-card",
+        WebviewUrl::App("index.html?window=guide-card".into()),
+    )
+    .title("指路球 Guide")
+    .inner_size(CARD_WIDTH, CARD_HEIGHT)
+    .decorations(false)
+    .transparent(true)
+    .shadow(false)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .resizable(false)
+    .focused(false)
+    .accept_first_mouse(true)
+    .visible(false)
+    .build()
+    .map_err(|error| format!("Could not create Guide card: {error}"))?;
+    platform::configure_transient_window(&card, policy);
+    platform::set_window_capture_excluded(app, "guide-card", true);
+    set_card_click_through(&card, true);
+    position_card(&card, app)?;
+    platform::show_window_without_activation(app, "guide-card", policy);
+    Ok(())
+}
+

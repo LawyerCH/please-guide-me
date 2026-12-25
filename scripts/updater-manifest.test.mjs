@@ -11,9 +11,9 @@ test("builds one signed static manifest for Universal macOS and Windows NSIS", (
     tag: "v1.4.9",
     notes: "Native media and signed updates.",
     pubDate: "2026-09-02T10:00:00Z",
-    macAsset: "kiri.app.tar.gz",
+    macAsset: "please-guide-me.app.tar.gz",
     macSignature: signature,
-    windowsAsset: "Kiri_1.4.9_x64-setup.exe",
+    windowsAsset: "please-guide-me_1.4.9_x64-setup.exe",
     windowsSignature: signature,
   });
 
@@ -25,8 +25,8 @@ test("builds one signed static manifest for Universal macOS and Windows NSIS", (
   );
   assert.strictEqual(manifest.platforms["darwin-aarch64"], manifest.platforms["darwin-x86_64"]);
   assert.strictEqual(manifest.platforms["windows-x86_64"], manifest.platforms["windows-x86_64-nsis"]);
-  assert.match(manifest.platforms["darwin-aarch64"].url, /\/v1.4.9\/kiri.app.tar.gz$/);
-  assert.match(manifest.platforms["windows-x86_64"].url, /Kiri_1.4.9_x64-setup.exe$/);
+  assert.match(manifest.platforms["darwin-aarch64"].url, /\/v1.4.9\/please-guide-me.app.tar.gz$/);
+  assert.match(manifest.platforms["windows-x86_64"].url, /please-guide-me_1.4.9_x64-setup.exe$/);
 });
 
 test("rejects mismatched tags, malformed signatures, and nested asset paths", () => {
@@ -35,12 +35,12 @@ test("rejects mismatched tags, malformed signatures, and nested asset paths", ()
     tag: "v1.4.9",
     notes: "notes",
     pubDate: "2026-09-02T10:00:00Z",
-    macAsset: "kiri.app.tar.gz",
+    macAsset: "please-guide-me.app.tar.gz",
     macSignature: signature,
-    windowsAsset: "Kiri.exe",
+    windowsAsset: "please-guide-me.exe",
     windowsSignature: signature,
   };
   assert.throws(() => buildUpdaterManifest({ ...valid, tag: "v1.4.8" }), /does not match/);
   assert.throws(() => buildUpdaterManifest({ ...valid, macSignature: "short" }), /signature/);
-  assert.throws(() => buildUpdaterManifest({ ...valid, windowsAsset: "nested/Kiri.exe" }), /asset name/);
+  assert.throws(() => buildUpdaterManifest({ ...valid, windowsAsset: "nested/please-guide-me.exe" }), /asset name/);
 });

@@ -20,7 +20,7 @@ pub(super) fn system_hint() -> Option<Script> {
         .and_then(|language| language.LanguageTag())
         .ok()
         .map(|tag| tag.to_string());
-    // Kiri's existing Linux fallback requests only eng, chi_sim and jpn.
+    // please-guide-me's existing Linux fallback requests only eng, chi_sim and jpn.
     #[cfg(target_os = "linux")]
     let tag: Option<String> = None;
     tag.as_deref().and_then(Script::from_tag)

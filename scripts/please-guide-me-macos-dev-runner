@@ -5,7 +5,7 @@
 set -euo pipefail
 
 fail() {
-  echo "kiri dev signing: $*" >&2
+  echo "please-guide-me dev signing: $*" >&2
   exit 1
 }
 
@@ -58,10 +58,10 @@ esac
 
 identity="$(
   "$script_dir/codesign-identity.sh" \
-    "${KIRI_DEV_SIGNING_IDENTITY:-${KIRI_SIGNING_IDENTITY:-}}"
+    "${PLEASE_GUIDE_ME_DEV_SIGNING_IDENTITY:-${PLEASE_GUIDE_ME_SIGNING_IDENTITY:-${KIRI_DEV_SIGNING_IDENTITY:-${KIRI_SIGNING_IDENTITY:-}}}}"
 )"
 
-signing_identifier="io.yuxino.kiri.dev"
+signing_identifier="com.pleaseguideme.app.dev"
 /usr/bin/codesign \
   --force \
   --sign "$identity" \
@@ -70,5 +70,5 @@ signing_identifier="io.yuxino.kiri.dev"
   "$binary"
 /usr/bin/codesign --verify --strict "$binary"
 
-echo "kiri dev signing: ready as $signing_identifier ($identity)" >&2
+echo "please-guide-me dev signing: ready as $signing_identifier ($identity)" >&2
 exec "$binary" "$@"

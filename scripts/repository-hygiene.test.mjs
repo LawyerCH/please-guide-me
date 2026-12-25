@@ -120,7 +120,7 @@ test("permission-sensitive macOS entry points never allow ad-hoc signing", () =>
     ".github/workflows/release.yml",
     "scripts/codesign-identity.sh",
     "scripts/install-app.sh",
-    "scripts/kiri-macos-dev-runner",
+    "scripts/please-guide-me-macos-dev-runner",
     "scripts/package-app.sh",
     "scripts/package-macos-release.sh",
   ];
@@ -156,9 +156,9 @@ test("macOS releases use one verified Universal DMG", () => {
 
 test("macOS exact-artifact acceptance can install a verified prebuilt app", () => {
   const source = readFileSync(join(repositoryRoot, "scripts", "install-app.sh"), "utf8");
-  assert.match(source, /KIRI_BUILD_APP/);
+  assert.match(source, /PLEASE_GUIDE_ME_BUILD_APP/);
   assert.match(source, /using prebuilt package for exact-artifact acceptance/);
-  assert.match(source, /verify_kiri_app "\$BUILD_APP"/);
+  assert.match(source, /verify_please_guide_me_app "\$BUILD_APP"/);
   assert.doesNotMatch(source, /KIRI_ALLOW_ADHOC_SIGNING|--no-sign/);
 });
 

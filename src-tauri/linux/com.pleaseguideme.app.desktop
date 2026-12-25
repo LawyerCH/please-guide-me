@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=please-guide-me
+Comment=A local-first capture workspace with step-by-step button guidance
+Exec=kiri
+Icon=please-guide-me
+Terminal=false
+Categories=Utility;Graphics;
+# The public launcher uses the product name. This matching reverse-DNS entry
+# gives the host GlobalShortcuts Portal a stable application/permission ID.
+NoDisplay=true

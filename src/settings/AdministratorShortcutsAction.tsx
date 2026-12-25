@@ -6,7 +6,7 @@ import { t } from "../i18n";
 // Windows only. Elevation is an optional workaround for shortcut failures.
 // The action belongs to the Global Shortcuts heading it qualifies; it adds no
 // row to the page. Windows still asks for consent, and a declined prompt
-// starts Kiri again normally.
+// starts please-guide-me again normally.
 export function AdministratorShortcutsAction() {
   const descriptionId = useId();
   const [status, setStatus] = useState<ElevationStatusDto | null>(null);
@@ -24,20 +24,20 @@ export function AdministratorShortcutsAction() {
 
   if (!status?.supported) return null;
   if (status.elevated) {
-    const statusLabel = t("Kiri is already running as administrator.");
+    const statusLabel = t("please-guide-me is already running as administrator.");
     return <span className="kiri-shortcuts-admin-status" role="img" aria-label={statusLabel} title={statusLabel}>
       <ShieldCheck size={15} aria-hidden="true" />
     </span>;
   }
 
-  const explanation = t("This may help if shortcuts fail in an administrator window. If you decline the Windows prompt, Kiri restarts normally.");
+  const explanation = t("This may help if shortcuts fail in an administrator window. If you decline the Windows prompt, please-guide-me restarts normally.");
   const relaunch = async () => {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
     setError(null);
     try {
-      // Success ends this Kiri process; a failure keeps the current window.
+      // Success ends this please-guide-me process; a failure keeps the current window.
       await api.relaunchAsAdministrator();
     } catch (failure) {
       setError(String(failure));

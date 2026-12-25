@@ -251,7 +251,7 @@ pub fn read_image_from_clipboard() -> Result<Vec<u8>> {
 }
 
 /// The callback and owned PNG remain alive after this function returns, until
-/// another application takes clipboard ownership or Kiri exits.
+/// another application takes clipboard ownership or please-guide-me exits.
 pub fn write_image_to_clipboard(png: &[u8]) -> Result<()> {
     let png = png.to_vec();
     on_gtk_main_thread(move || {
@@ -413,7 +413,7 @@ pub fn frontmost_application() -> Option<(u32, Option<String>)> {
     if pid != std::process::id() {
         *CAPTURE_FOCUS_TARGET.lock().unwrap() = Some(X11FocusTarget { window, pid });
     }
-    // Keep Kiri's PID in the result: capture uses it to restore its own library
+    // Keep please-guide-me's PID in the result: capture uses it to restore its own library
     // focus when capture was started from that window.
     Some((pid, name))
 }
@@ -512,7 +512,7 @@ pub fn set_window_click_through(app: &tauri::AppHandle, label: &str) {
 }
 
 pub fn set_window_capture_excluded(_app: &tauri::AppHandle, _label: &str, _excluded: bool) {
-    // The ScreenCast portal cannot exclude Kiri windows. Recording must not be
+    // The ScreenCast portal cannot exclude please-guide-me windows. Recording must not be
     // advertised as supported until the capture flow can keep its UI out.
 }
 

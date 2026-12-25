@@ -206,7 +206,7 @@ impl RecordingInk {
         if self.foreground_pid.is_none_or(|previous| previous == pid) {
             return;
         }
-        // The first mouse-down after a global shortcut can activate Kiri's
+        // The first mouse-down after a global shortcut can activate please-guide-me's
         // overlay on macOS. Track that handoff without invalidating pointer-up
         // or renewing the input timeout. Switching back still ends drawing.
         if cfg!(target_os = "macos") && pid == std::process::id() {

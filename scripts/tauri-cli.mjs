@@ -62,7 +62,7 @@ export function cargoRunnerEnvironmentKey(host) {
 export function macosDevEnvironment(baseEnvironment, host, runnerDirectory) {
   return {
     ...baseEnvironment,
-    [cargoRunnerEnvironmentKey(host)]: "kiri-macos-dev-runner",
+    [cargoRunnerEnvironmentKey(host)]: "please-guide-me-macos-dev-runner",
     PATH: [runnerDirectory, baseEnvironment.PATH].filter(Boolean).join(path.delimiter),
   };
 }
@@ -142,7 +142,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === currentFile) {
   try {
     main();
   } catch (error) {
-    console.error(`kiri dev setup failed: ${error.message}`);
+    console.error(`please-guide-me dev setup failed: ${error.message}`);
     process.exitCode = 1;
   }
 }

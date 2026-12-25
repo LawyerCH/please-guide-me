@@ -1,6 +1,6 @@
 //! Linux recording feedback that must not be encoded.
 //!
-//! Capture is cropped to the selection, and the portal cannot exclude a Kiri
+//! Capture is cropped to the selection, and the portal cannot exclude a please-guide-me
 //! window. Positioned controls and the outline are shown only where that crop
 //! cannot see them. A shell notification is used when the compositor will not
 //! honor placement and the notification band is outside the selection.

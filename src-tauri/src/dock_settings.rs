@@ -1,4 +1,4 @@
-//! Optional macOS Dock presence. Hidden by default so Kiri starts as a
+//! Optional macOS Dock presence. Hidden by default so please-guide-me starts as a
 //! floating-ball and menu-bar app until the user opts into a Dock icon.
 #[cfg(any(target_os = "macos", test))]
 use std::io::Write;

@@ -144,7 +144,7 @@ export function t(key: string): string {
 }
 
 /**
- * Kiri formatting: `%@` consumes the next argument as a string,
+ * please-guide-me formatting: `%@` consumes the next argument as a string,
  * `%d` formats the next argument as an integer.
  */
 export function fmt(key: string, ...args: (string | number)[]): string {
@@ -159,7 +159,7 @@ export function fmt(key: string, ...args: (string | number)[]): string {
 
 export type PluralCategory = "one" | "few" | "many" | "other";
 
-/** CLDR cardinal categories for the languages Kiri ships. Counts are integers. */
+/** CLDR cardinal categories for the languages please-guide-me ships. Counts are integers. */
 export function pluralCategory(count: number, language: KiriLanguage = getLanguage()): PluralCategory {
   const n = Math.abs(Math.trunc(Number(count)));
   if (!Number.isFinite(n)) return "other";

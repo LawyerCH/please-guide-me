@@ -494,7 +494,7 @@ pub fn is_registered(app: &AppHandle, action: ShortcutAction) -> bool {
         && current(app, action).is_some_and(|key| app.global_shortcut().is_registered(key))
 }
 const MEDIA_KEY_ACCESS_ERROR: &str =
-    "Media key shortcuts require Accessibility access. Enable it for Kiri in System Settings.";
+    "Media key shortcuts require Accessibility access. Enable it for please-guide-me in System Settings.";
 const UNSUPPORTED_KEY_ERROR: &str = "This key is not supported as a shortcut.";
 
 fn registration_error(error: &str) -> String {

@@ -1,5 +1,5 @@
 //! Cross-platform helpers: clipboard, focus, file reveal, global click
-//! and key monitoring, and capture-exclusion of Kiri's own windows.
+//! and key monitoring, and capture-exclusion of please-guide-me's own windows.
 
 #[cfg(target_os = "macos")]
 pub mod macos;
@@ -37,7 +37,7 @@ pub enum MicrophoneAccess {
     Denied,
 }
 
-/// Foreground application context sampled at the moment BuddyGuide freezes
+/// Foreground application context sampled at the moment the Guide ball freezes
 /// the screen. `bundle_id` is the macOS bundle identifier (or a Windows app /
 /// executable id when available); `window_title` is the frontmost titled window.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,7 +48,7 @@ pub struct ApplicationContext {
     pub window_title: Option<String>,
 }
 
-/// Native presentation roles for Kiri's short-lived capture and feedback
+/// Native presentation roles for please-guide-me's short-lived capture and feedback
 /// windows. The role keeps macOS Space behavior centralized without changing
 /// the corresponding Windows window configuration.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,7 +98,7 @@ impl TransientWindowRole {
     }
 }
 
-/// Applies the native policy for a transient Kiri window. macOS requires
+/// Applies the native policy for a transient please-guide-me window. macOS requires
 /// explicit collection behavior to appear in another app's full-screen Space.
 pub fn configure_transient_window(window: &tauri::WebviewWindow, role: TransientWindowRole) {
     #[cfg(target_os = "macos")]
@@ -190,7 +190,7 @@ pub fn write_image_to_clipboard(png: &[u8]) -> Result<()> {
 // Clipboard contention and failure reporting (Windows)
 // ---------------------------------------------------------------------------
 
-/// How a clipboard write failed, as far as Kiri can tell. Copy commands return
+/// How a clipboard write failed, as far as please-guide-me can tell. Copy commands return
 /// their error text to the renderer, which shows it through `t()`, so every
 /// failure maps to a dictionary key and never to native or crate text.
 #[cfg(any(windows, test))]
@@ -357,7 +357,7 @@ pub fn set_window_below_popup_menu(window: &tauri::WebviewWindow, menu_open: boo
     }
 }
 
-/// Shows a window without activating Kiri or moving keyboard focus to it.
+/// Shows a window without activating please-guide-me or moving keyboard focus to it.
 pub fn show_window_without_activation(
     app: &tauri::AppHandle,
     label: &str,
@@ -392,7 +392,7 @@ pub fn frontmost_application() -> Option<(u32, Option<String>)> {
 }
 
 /// Rich foreground application snapshot (identity + frontmost window title)
-/// sampled on demand; used by BuddyGuide to pick a platform adapter.
+/// sampled on demand; used by the Guide ball to pick a platform adapter.
 pub fn frontmost_application_context() -> Option<ApplicationContext> {
     current::frontmost_application_context()
 }
@@ -423,7 +423,7 @@ pub trait KeyMonitorHandle: Send + Sync {
     fn stop(self: Box<Self>);
 }
 
-/// Excludes (or re-includes) one of Kiri's windows from screen capture.
+/// Excludes (or re-includes) one of please-guide-me's windows from screen capture.
 pub fn set_window_capture_excluded(app: &tauri::AppHandle, label: &str, excluded: bool) {
     current::set_window_capture_excluded(app, label, excluded);
 }

@@ -26,12 +26,12 @@ test("relaunching is one explicit request and a refusal keeps the window with it
   const harness = createLibraryHarness({
     getElevationStatus: async () => ({ supported: true, elevated: false }),
     // Tauri rejects a failed command with its plain message.
-    relaunchAsAdministrator: async () => { calls.push("relaunch"); throw "Couldn't relaunch Kiri as administrator."; },
+    relaunchAsAdministrator: async () => { calls.push("relaunch"); throw "Couldn't relaunch please-guide-me as administrator."; },
   }, actionSource, { modules });
   const action = harness.mount("AdministratorShortcutsAction", {});
   assert.equal(action.render(), null);
   await settleRequests();
-  const explanation = "This may help if shortcuts fail in an administrator window. If you decline the Windows prompt, Kiri restarts normally.";
+  const explanation = "This may help if shortcuts fail in an administrator window. If you decline the Windows prompt, please-guide-me restarts normally.";
   assert.ok(nodes(action.render()).includes(explanation), "the button is described by the full explanation");
   const button = relaunchButton(action);
   assert.equal(button.props.title, explanation);
@@ -40,12 +40,12 @@ test("relaunching is one explicit request and a refusal keeps the window with it
   await settleRequests();
   assert.deepEqual(calls, ["relaunch"], "the same interaction cannot dispatch twice");
   const failed = action.render();
-  assert.ok(nodes(failed).includes("Couldn't relaunch Kiri as administrator."));
+  assert.ok(nodes(failed).includes("Couldn't relaunch please-guide-me as administrator."));
   assert.equal(relaunchButton(action).props.disabled, false, "a refusal must allow another attempt");
   action.unmount();
 });
 
-test("an elevated Kiri reports its privilege level without offering a relaunch", async () => {
+test("an elevated please-guide-me reports its privilege level without offering a relaunch", async () => {
   const harness = createLibraryHarness({
     getElevationStatus: async () => ({ supported: true, elevated: true }),
   }, actionSource, { modules });
@@ -54,7 +54,7 @@ test("an elevated Kiri reports its privilege level without offering a relaunch",
   const tree = action.render();
   const status = nodes(tree).find((node) => node?.props?.className === "kiri-shortcuts-admin-status");
   assert.equal(status.props.role, "img");
-  assert.equal(status.props["aria-label"], "Kiri is already running as administrator.");
+  assert.equal(status.props["aria-label"], "please-guide-me is already running as administrator.");
   assert.equal(relaunchButton(action), undefined);
   action.unmount();
 });
@@ -77,7 +77,7 @@ function mountToast(props) {
 }
 
 test("ordinary notices keep their short time and hints stay for their requested dwell", () => {
-  const title = "If shortcuts fail in this window, try relaunching Kiri as administrator.";
+  const title = "If shortcuts fail in this window, try relaunching please-guide-me as administrator.";
   for (const [dwellMs, expected] of [[undefined, 1200], ["6000", 6000], ["999999999", 30000], ["abc", 1200], ["0", 1200], ["-5", 1200]]) {
     const { timers, toast } = mountToast({ title, symbol: "exclamationmark.triangle", dwellMs });
     const tree = toast.render();
@@ -91,7 +91,7 @@ test("a hint delivered to the resident toast window uses its own dwell", async (
   const { timers, listeners, toast } = mountToast({});
   toast.render(); await settleRequests();
   assert.ok(listeners.toast, "the resident window listens for later notices");
-  listeners.toast({ payload: { id: "hint", title: "If shortcuts fail in this window, try relaunching Kiri as administrator.", symbol: "exclamationmark.triangle", dwellMs: 6000 } });
+  listeners.toast({ payload: { id: "hint", title: "If shortcuts fail in this window, try relaunching please-guide-me as administrator.", symbol: "exclamationmark.triangle", dwellMs: 6000 } });
   toast.render();
   assert.deepEqual(timers, [6000]);
   toast.unmount();

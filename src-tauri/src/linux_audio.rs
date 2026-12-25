@@ -127,7 +127,7 @@ impl PulseConnection {
             connection.iterate()?;
         }
         if connection.context.is_local() != Some(true) {
-            bail!("Kiri audio recording requires a local sound service.");
+            bail!("please-guide-me audio recording requires a local sound service.");
         }
         Ok(connection)
     }

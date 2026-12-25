@@ -238,7 +238,7 @@ impl AssetLibrary {
     }
 
     /// Revalidates the on-disk library boundary after startup. Custom-library
-    /// volumes can disappear or be replaced while Kiri is running, so callers
+    /// volumes can disappear or be replaced while please-guide-me is running, so callers
     /// must not rely only on the checks performed by `open_existing`.
     pub fn validate_storage_layout(&self) -> Result<()> {
         let root_url = self

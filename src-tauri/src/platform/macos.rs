@@ -181,7 +181,7 @@ fn apply_transient_window_policy(
     // policy change can remain behind the full-screen owner until it is
     // explicitly reordered. orderFrontRegardless is intentionally
     // non-activating: it keeps the video/app in its full-screen Space instead
-    // of switching the user back to Kiri's ordinary Space.
+    // of switching the user back to please-guide-me's ordinary Space.
     if policy.full_screen_auxiliary {
         attach_space_parent(window, ns_window, policy.accessibility_hidden);
         ns_window.orderFrontRegardless();
@@ -193,7 +193,7 @@ fn transient_window_behavior(
     policy: TransientWindowPolicy,
 ) -> NSWindowCollectionBehavior {
     // AppKit permits only one member from each group below. Remove defaults
-    // that can keep a window attached to Kiri's ordinary Space, then declare
+    // that can keep a window attached to please-guide-me's ordinary Space, then declare
     // it eligible to accompany another application's fullscreen window.
     let incompatible = NSWindowCollectionBehavior::CanJoinAllSpaces
         | NSWindowCollectionBehavior::MoveToActiveSpace
@@ -305,10 +305,10 @@ pub fn frontmost_application() -> Option<(u32, Option<String>)> {
     Some((pid, name))
 }
 
-/// The application the user is actually looking at, even when clicking Kiri's
-/// floating ball briefly makes Kiri itself the active accessory app. Kiri's
+/// The application the user is actually looking at, even when clicking please-guide-me's
+/// floating ball briefly makes please-guide-me itself the active accessory app. please-guide-me's
 /// own overlays sit above normal windows, so `NSWorkspace.frontmostApplication`
-/// can point at Kiri while another app is still the one underneath. Instead,
+/// can point at please-guide-me while another app is still the one underneath. Instead,
 /// walk the on-screen windows from front to back and take the first normal
 /// layer-0 window owned by another process.
 pub fn frontmost_application_context() -> Option<super::ApplicationContext> {
@@ -443,7 +443,7 @@ pub fn set_window_click_through(app: &tauri::AppHandle, label: &str) {
     }
 }
 
-/// The CGWindowID for one of Kiri's windows (NSWindow.windowNumber).
+/// The CGWindowID for one of please-guide-me's windows (NSWindow.windowNumber).
 pub fn window_capture_id(app: &AppHandle, label: &str) -> Option<u32> {
     let window = app.get_webview_window(label)?;
     dispatch2::run_on_main(move |_main_thread| {

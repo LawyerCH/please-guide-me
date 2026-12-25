@@ -16,9 +16,7 @@
     "viewer-*",
     "pin-*",
     "toast",
-    "confirm",
-    "buddy-card",
-    "buddy-ball"
+    "confirm"
   ],
   "permissions": [
     "core:default",

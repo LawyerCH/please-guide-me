@@ -630,10 +630,10 @@ pub fn capture_active_display() -> Result<CapturedDisplay> {
     match check_capture_permission() {
         PermissionState::Authorized => {}
         PermissionState::RestartRequired => {
-            bail!("Screen Recording access was granted. Quit and reopen Kiri once to finish enabling capture.")
+            bail!("Screen Recording access was granted. Quit and reopen please-guide-me once to finish enabling capture.")
         }
         PermissionState::SettingsRequired => {
-            bail!("Screen Recording is off. Enable Kiri in System Settings, then quit and reopen it once.")
+            bail!("Screen Recording is off. Enable please-guide-me in System Settings, then quit and reopen it once.")
         }
     }
 
@@ -964,7 +964,7 @@ impl MacRecordingSession {
             // synchronous task is then a FIFO drain barrier on the serial
             // sample queue. Do not call stopCaptureWithCompletionHandler
             // here: on affected macOS versions that call can block before a
-            // completion is scheduled (the reason Kiri previously removed
+            // completion is scheduled (the reason please-guide-me previously removed
             // it in the recording-stop deadlock fix).
             let stop_result = remove_stream_outputs(&stream, output, &queue, &registered_outputs);
             // The delegate intentionally holds only a Weak reference. Queue

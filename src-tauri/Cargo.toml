@@ -1,8 +1,8 @@
 [package]
 name = "kiri"
 version = "1.7.5"
-description = "Kiri - a fast, local-first capture workspace"
-authors = ["yuxino"]
+description = "please-guide-me - a local-first capture workspace with step-by-step button guidance"
+authors = ["please-guide-me"]
 edition = "2021"
 rust-version = "1.88"
 

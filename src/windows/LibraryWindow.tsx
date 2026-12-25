@@ -1763,7 +1763,7 @@ function recoveryLabel(recovery: string): string {
     case "openSettings":
       return t("Open Settings");
     case "quitKiri":
-      return t("Quit Kiri");
+      return t("Quit please-guide-me");
     case "openInputMonitoringSettings":
       return t("Open Input Monitoring Settings");
     case "openMicrophoneSettings":
@@ -2861,7 +2861,7 @@ function SegmentedPicker(props: {
           </span>
         </button>
   ));
-  return <nav className="library-section-picker" aria-label="Kiri">
+  return <nav className="library-section-picker" aria-label="please-guide-me">
     {buttons.slice(0, -1)}
     <div className="library-section-picker__footer">{buttons[buttons.length - 1]}</div>
   </nav>;

@@ -248,13 +248,13 @@ function AboutSettingsSection({ updater }: { updater: AppUpdater }) {
     checkForUpdates, downloadUpdate, installUpdate, restartUpdatedApp, openRecoveryPage } = updater;
   let status = t(manualUpdates ? "Linux updates are installed manually from a downloaded package." : isPortable
     ? "Portable version: download the latest ZIP from Releases to update."
-    : "Opening Kiri checks for updates.");
+    : "Opening please-guide-me checks for updates.");
   if (updateState.kind === "checking") {
     status = t("Checking…");
   } else if (updateState.kind === "upToDate") {
-    status = fmt("Kiri %@ is up to date.", `v${currentVersion}`);
+    status = fmt("please-guide-me %@ is up to date.", `v${currentVersion}`);
   } else if (updateState.kind === "available") {
-    status = fmt("Kiri %@ is available.", `v${updateState.version}`);
+    status = fmt("please-guide-me %@ is available.", `v${updateState.version}`);
   } else if (updateState.kind === "downloading") {
     const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
     status = updateState.total
@@ -267,19 +267,19 @@ function AboutSettingsSection({ updater }: { updater: AppUpdater }) {
   } else if (updateState.kind === "installing") {
     status = t(
       updateState.isWindows
-        ? "Kiri will close briefly and reopen after the update."
+        ? "please-guide-me will close briefly and reopen after the update."
         : "Installing the signed update…",
     );
   } else if (updateState.kind === "readyToRestart") {
-    status = t("Update installed. Restart Kiri when you're ready.");
+    status = t("Update installed. Restart please-guide-me when you're ready.");
   } else if (updateState.kind === "relaunching") {
-    status = t("Restarting Kiri…");
+    status = t("Restarting please-guide-me…");
   } else if (updateState.kind === "error") {
     const errors: Record<string, string> = {
       check: "Couldn't check for updates. Try again.",
       download: "Couldn't download the update. Try again.",
       install: "Couldn't install the update. Try again.",
-      relaunch: "Couldn't restart Kiri. Try again.",
+      relaunch: "Couldn't restart please-guide-me. Try again.",
       open: "Couldn't open the update page. Try again.",
     };
     status = t(errors[updateState.action]);
@@ -334,7 +334,7 @@ function AboutSettingsSection({ updater }: { updater: AppUpdater }) {
         <div className="kiri-update-summary">
           <div className="kiri-update-copy">
             <div className="kiri-version-title">
-              <strong>Kiri</strong>
+              <strong>please-guide-me</strong>
               <span className="kiri-version-number">
                 {details ? <>
                   <span aria-label={fmt("Version %@", currentVersion ? `v${currentVersion}` : "—")}>{currentVersion ? `v${currentVersion}` : "—"}</span>
@@ -498,7 +498,7 @@ function GeneralSettingsSection() {
       <div className="kiri-settings-card kiri-language-row">
         <div>
           <strong>{t("Language")}</strong>
-          <span>{t("Changes apply to every Kiri window.")}</span>
+          <span>{t("Changes apply to every please-guide-me window.")}</span>
           {languageError && <span role="alert">{t("Could not save the language preference.")}</span>}
         </div>
         <ChoiceSelect
@@ -650,7 +650,7 @@ function DeleteProfileDialog({
       >
         <h2 id={titleId}>{t("Delete OCR Profile?")}</h2>
         <p>{fmt("The profile “%@” and its saved API key will be removed.", profile.name)}</p>
-        {active && <p>{t("Kiri will switch back to Local OCR after deletion.")}</p>}
+        {active && <p>{t("please-guide-me will switch back to Local OCR after deletion.")}</p>}
         {error && (
           <div className="kiri-settings-form-error" role="alert">
             {error}

@@ -134,7 +134,7 @@ pub(super) fn platform_export(
     validate_effects(effects, Some(duration))?;
     validate_annotation_duration(annotations, duration)?;
     // Reject ambiguous rotated coordinates instead of silently exposing a masked region.
-    // Kiri's own capture encoder writes upright frames without rotation metadata.
+    // please-guide-me's own capture encoder writes upright frames without rotation metadata.
     let has_speed_changes = segments.iter().any(|segment| segment.speed != 1.0);
     if (!effects.is_empty() || !annotations.is_empty() || has_speed_changes)
         && properties.Orientation()? != VideoOrientation::Normal

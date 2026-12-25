@@ -161,7 +161,7 @@ export function PinWindow({ id }: { id: string }) {
     let unlisten: (() => void) | undefined;
     // Every new pin is created with always_on_top(true). The native getter can
     // briefly report false while the window manager is applying that request.
-    // Track successful Kiri pin actions instead of freezing that startup snapshot.
+    // Track successful please-guide-me pin actions instead of freezing that startup snapshot.
     void onPinOnTop(() => {
       if (disposed) return;
       topState.current.generation += 1;

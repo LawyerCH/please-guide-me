@@ -177,7 +177,7 @@ pub enum CaptureMode {
     Screenshot,
     Record,
     Ocr,
-    Buddy,
+    Guide,
 }
 
 #[derive(Clone)]
@@ -186,9 +186,11 @@ pub struct CaptureSession {
     pub initial_mode: CaptureMode,
     pub display: CapturedDisplay,
     pub source_application: Option<String>,
+    /// Platform-owned overlay hint for guide captures, resolved from the adapter registry.
+    pub guide_hint: Option<String>,
     /// PID of the application that was frontmost before capture started.
     pub return_pid: Option<u32>,
-    /// True when Kiri itself was frontmost at capture start.
+    /// True when please-guide-me itself was frontmost at capture start.
     pub was_kiri_frontmost: bool,
     /// Library windows hidden for the capture session.
     pub hidden_windows: Vec<String>,
@@ -604,7 +606,7 @@ impl AppState {
         let config_dir = app.path().app_config_dir()?;
         let default_root = AssetLibrary::default_root_url()
             .or_else(|| dirs::data_local_dir().map(|dir| dir.join("kiri")))
-            .ok_or_else(|| anyhow::anyhow!("the default Kiri library path is unavailable"))?;
+            .ok_or_else(|| anyhow::anyhow!("the default please-guide-me library path is unavailable"))?;
         let library = LibraryContext::open(default_root, config_dir.clone())?;
         let recording_recovery = RecordingRecoveryStore::new(
             app.path().app_local_data_dir()?.join("Recording Recovery"),
@@ -664,7 +666,7 @@ pub fn emit_notice(app: &AppHandle, title: String, symbol: String) {
     show_completion_toast(app, &notice, None);
 }
 
-/// Completion notice pinned to the monitor where the originating Kiri window
+/// Completion notice pinned to the monitor where the originating please-guide-me window
 /// was shown. Capture and recording windows may be closed before the work
 /// finishes, so their monitor must be retained by the caller.
 pub fn emit_notice_on_monitor(
@@ -695,7 +697,7 @@ pub fn emit_hint(app: &AppHandle, title: String, symbol: String, dwell_ms: u64) 
     show_completion_toast(app, &notice, None);
 }
 
-/// True while Kiri's resident feedback window is on screen. A passive hint
+/// True while please-guide-me's resident feedback window is on screen. A passive hint
 /// must not take that window from a completion card or an undo prompt.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn toast_is_visible(app: &AppHandle) -> bool {
@@ -808,12 +810,12 @@ pub fn show_confirm_dialog(
 /// the display where the operation happened. Screenshots and recordings
 /// return focus to the source application, so the library-window notice alone
 /// is easy to miss. One resident window is reused and repositioned before
-/// every notice, including after Kiri moves between displays.
+/// every notice, including after please-guide-me moves between displays.
 #[cfg(target_os = "linux")]
 fn linux_recording_hides_feedback(app: &AppHandle) -> bool {
     app.try_state::<AppState>().is_some_and(|state| {
         // A caller may already own this lock. In that case omit feedback
-        // rather than deadlocking or recording one of Kiri's own windows.
+        // rather than deadlocking or recording one of please-guide-me's own windows.
         state
             .recording
             .try_lock()
@@ -1144,7 +1146,7 @@ fn mark_error_seen(message: &str) -> bool {
 }
 
 /// Appends `[timestamp] message (recovery)` to the per-user error log at
-/// `~/Library/Logs/io.yuxino.kiri/errors.log` (or the equivalent platform
+/// `~/Library/Logs/com.pleaseguideme.app/errors.log` (or the equivalent platform
 /// log dir). Failures are never silently dropped: even deduped repeats are
 /// recorded here for later inspection.
 fn append_error_log(message: &str, recovery: Option<RecoveryAction>) {
@@ -1186,7 +1188,7 @@ fn append_error_log(message: &str, recovery: Option<RecoveryAction>) {
 pub(crate) fn log_dir() -> Option<std::path::PathBuf> {
     #[cfg(target_os = "macos")]
     {
-        dirs::home_dir().map(|home| home.join("Library/Logs/io.yuxino.kiri"))
+        dirs::home_dir().map(|home| home.join("Library/Logs/com.pleaseguideme.app"))
     }
     #[cfg(not(target_os = "macos"))]
     {
@@ -1603,6 +1605,7 @@ mod tests {
                     backing_scale: 1.0,
                 },
                 source_application: None,
+                guide_hint: None,
                 return_pid: None,
                 was_kiri_frontmost: true,
                 hidden_windows: Vec::new(),

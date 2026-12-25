@@ -8,9 +8,9 @@ if ($env:OS -ne 'Windows_NT' -or -not $env:RUNNER_TEMP) {
 }
 $ErrorActionPreference = 'Stop'
 $version = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
-$portableDir = Join-Path $env:RUNNER_TEMP 'kiri-portable'
-$verifyDir = Join-Path $env:RUNNER_TEMP 'kiri-portable-verify'
-$archive = "Kiri-$version-Windows-x64-Portable.zip"
+$portableDir = Join-Path $env:RUNNER_TEMP 'please-guide-me-portable'
+$verifyDir = Join-Path $env:RUNNER_TEMP 'please-guide-me-portable-verify'
+$archive = "please-guide-me-$version-Windows-x64-Portable.zip"
 if (-not (Test-Path $executable)) { throw 'Missing Windows release executable' }
 node src-tauri/ocr/runtime.mjs --verify x86_64-pc-windows-msvc $RuntimeDirectory
 if ($LASTEXITCODE -ne 0) { throw 'The release build has an invalid OCR runtime' }

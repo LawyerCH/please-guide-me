@@ -22,9 +22,20 @@ for target in aarch64-apple-darwin x86_64-apple-darwin; do
   fi
 done
 
-# Formal releases must keep the certificate already used by published Kiri.
-# Development packaging may select a different local identity independently.
-export KIRI_SIGNING_IDENTITY="${KIRI_SIGNING_IDENTITY:-$(cat "$SCRIPT_DIR/macos-release-identity.txt")}"
+# Formal releases must keep the certificate already used by published
+# please-guide-me. Development packaging may select a different local identity
+# independently. Set PLEASE_GUIDE_ME_SIGNING_IDENTITY or provide the product
+# release identity file created for your release channel.
+release_identity_file="$SCRIPT_DIR/please-guide-me-release-identity.txt"
+release_identity="${PLEASE_GUIDE_ME_SIGNING_IDENTITY:-}"
+if [[ -z "$release_identity" && -f "$release_identity_file" ]]; then
+  release_identity="$(tr -d '[:space:]' < "$release_identity_file")"
+fi
+[[ -n "$release_identity" ]] || {
+  echo "package-macos-release: set PLEASE_GUIDE_ME_SIGNING_IDENTITY or create $release_identity_file" >&2
+  exit 1
+}
+export PLEASE_GUIDE_ME_SIGNING_IDENTITY="$release_identity"
 
 cd "$PROJECT_DIR"
 release_user="$(id -un)"
@@ -36,13 +47,13 @@ release_user_home="$(
   echo "package-macos-release: could not resolve the current user home directory" >&2
   exit 1
 }
-updater_key_path="${KIRI_UPDATER_KEY_PATH:-$release_user_home/Library/Application Support/Kiri Release Signing/updater.key}"
+updater_key_path="${PLEASE_GUIDE_ME_UPDATER_KEY_PATH:-$release_user_home/Library/Application Support/please-guide-me Release Signing/updater.key}"
 [[ -f "$updater_key_path" ]] || {
   echo "package-macos-release: updater signing key is missing" >&2
   exit 1
 }
 updater_key_password="$(security find-generic-password \
-  -s io.yuxino.kiri.updater-signing \
+  -s com.pleaseguideme.app.updater-signing \
   -a "$release_user" \
   -w)"
 [[ -n "$updater_key_password" ]] || {
@@ -67,8 +78,8 @@ config_value() {
 version="$(config_value version)"
 expected_identifier="$(config_value identifier)"
 expected_macos="$(config_value bundle.macOS.minimumSystemVersion)"
-dmg="$PROJECT_DIR/src-tauri/target/universal-apple-darwin/release/bundle/dmg/kiri_${version}_universal.dmg"
-updater_archive="$PROJECT_DIR/src-tauri/target/universal-apple-darwin/release/bundle/macos/kiri.app.tar.gz"
+dmg="$PROJECT_DIR/src-tauri/target/universal-apple-darwin/release/bundle/dmg/please-guide-me_${version}_universal.dmg"
+updater_archive="$PROJECT_DIR/src-tauri/target/universal-apple-darwin/release/bundle/macos/please-guide-me.app.tar.gz"
 updater_signature="$updater_archive.sig"
 
 [[ -f "$dmg" ]] || {
@@ -83,7 +94,7 @@ updater_signature="$updater_archive.sig"
 hdiutil verify "$dmg" >/dev/null
 codesign --verify --verbose=2 "$dmg"
 
-mount_dir="$(mktemp -d "${TMPDIR:-/tmp}/kiri-release-verify.XXXXXX")"
+mount_dir="$(mktemp -d "${TMPDIR:-/tmp}/please-guide-me-release-verify.XXXXXX")"
 mounted_device=""
 cleanup() {
   if [[ -n "$mounted_device" ]]; then
@@ -102,10 +113,10 @@ mounted_device="$(
   exit 1
 }
 
-app="$mount_dir/kiri.app"
+app="$mount_dir/please-guide-me.app"
 executable="$app/Contents/MacOS/kiri"
 [[ -d "$app" && -x "$executable" ]] || {
-  echo "package-macos-release: DMG does not contain kiri.app" >&2
+  echo "package-macos-release: DMG does not contain please-guide-me.app" >&2
   exit 1
 }
 [[ -L "$mount_dir/Applications" && "$(readlink "$mount_dir/Applications")" == "/Applications" ]] || {
@@ -164,16 +175,16 @@ requirement="$(
 
 # A valid certificate alone does not preserve macOS privacy grants. Keep the
 # public release on the same designated requirement as the installed app.
-installed_app="/Applications/Kiri.app"
+installed_app="/Applications/please-guide-me.app"
 if [[ -d "$installed_app" ]]; then
   installed_requirement="$(
     codesign --display --requirements - "$installed_app" 2>&1 |
       sed -n 's/^#*[[:space:]]*designated => //p'
   )"
   if [[ -z "$installed_requirement" || "$installed_requirement" != "$requirement" ]]; then
-    if [[ "${KIRI_ALLOW_IDENTITY_CHANGE:-0}" != "1" ]]; then
-      echo "package-macos-release: packaged app does not match the installed Kiri signing identity" >&2
-      echo "package-macos-release: set KIRI_SIGNING_IDENTITY to the installed certificate fingerprint" >&2
+    if [[ "${PLEASE_GUIDE_ME_ALLOW_IDENTITY_CHANGE:-0}" != "1" ]]; then
+      echo "package-macos-release: packaged app does not match the installed please-guide-me signing identity" >&2
+      echo "package-macos-release: set PLEASE_GUIDE_ME_SIGNING_IDENTITY to the installed certificate fingerprint" >&2
       exit 1
     fi
     echo "package-macos-release: warning: explicit signing identity migration requested" >&2

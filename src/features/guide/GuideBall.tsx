@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import "./guide-ball.css";
 
 const DRAG_THRESHOLD = 5;
 
@@ -18,7 +19,7 @@ type BallDragState = {
   pending: Promise<void>;
 };
 
-export function BallWindow() {
+export function GuideBall() {
   const [busy, setBusy] = React.useState(false);
   const [pressed, setPressed] = React.useState(false);
   const [dragging, setDragging] = React.useState(false);
@@ -28,12 +29,12 @@ export function BallWindow() {
 
   React.useEffect(() => {
     let disposed = false;
-    void invoke<boolean>("buddy_is_armed")
+    void invoke<boolean>("guide_is_armed")
       .then((value) => {
         if (!disposed) setArmed(Boolean(value));
       })
       .catch(() => {});
-    const unlistenPromise = listen<boolean>("buddy-armed", ({ payload }) => {
+    const unlistenPromise = listen<boolean>("guide-armed", ({ payload }) => {
       if (!disposed) setArmed(Boolean(payload));
     });
     return () => {
@@ -43,7 +44,7 @@ export function BallWindow() {
   }, []);
 
   const rememberOrigin = React.useCallback(() => {
-    rememberRef.current = invoke("buddy_remember_origin").catch(() => {});
+    rememberRef.current = invoke("guide_remember_origin").catch(() => {});
   }, []);
 
   const moveBall = React.useCallback((state: BallDragState) => {
@@ -67,12 +68,12 @@ export function BallWindow() {
     setPressed(true);
     window.setTimeout(() => setPressed(false), 180);
     void Promise.resolve(rememberRef.current)
-      .then(() => invoke<boolean>("buddy_ball_tap"))
+      .then(() => invoke<boolean>("guide_ball_tap"))
       .then((nextArmed) => {
         setArmed(Boolean(nextArmed));
       })
       .catch((error) => {
-        console.error("BuddyGuide capture failed", error);
+        console.error("Guide capture failed", error);
       })
       .finally(() => {
         window.setTimeout(() => setBusy(false), 360);
@@ -167,10 +168,10 @@ export function BallWindow() {
           const x = origin.x + dx;
           const y = origin.y + dy;
           await getCurrentWindow().setPosition(new LogicalPosition(x, y));
-          await invoke("buddy_remember_ball_position", { x, y });
+          await invoke("guide_remember_ball_position", { x, y });
         })
         .catch((error) => {
-          console.error("BuddyGuide ball drag failed", error);
+          console.error("Guide ball drag failed", error);
         });
     },
     [triggerTap],
@@ -188,61 +189,16 @@ export function BallWindow() {
 
   const openBallMenu = React.useCallback((event: React.MouseEvent) => {
     event.preventDefault();
-    void invoke("buddy_show_ball_menu").catch((error) => {
-      console.error("BuddyGuide ball menu failed", error);
+    void invoke("guide_show_ball_menu").catch((error) => {
+      console.error("Guide ball menu failed", error);
     });
   }, []);
 
   return (
-    <div className="buddy-ball-root" onContextMenu={openBallMenu}>
-      <style>{`
-        html, body, #root { margin: 0; padding: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
-        .buddy-ball-root {
-          width: 80px; height: 80px; display: flex; align-items: center; justify-content: center;
-          background: transparent; user-select: none; -webkit-user-select: none;
-        }
-        .buddy-ball {
-          position: relative; width: 60px; height: 60px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.55);
-          background: radial-gradient(circle at 32% 26%, #FFC66E 0%, #F6A02B 48%, #E27E10 100%);
-          color: #fff; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-          font-size: 27px; font-weight: 700; line-height: 1; cursor: grab; padding: 0;
-          display: flex; align-items: center; justify-content: center;
-          box-shadow: 0 8px 20px rgba(196,106,8,.42), 0 2px 5px rgba(80,40,0,.22), inset 0 1px 0 rgba(255,255,255,.5);
-          transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
-          outline: none; -webkit-app-region: no-drag; touch-action: none;
-        }
-        .buddy-ball:hover { transform: scale(1.06); filter: brightness(1.03); }
-        .buddy-ball:active, .buddy-ball.pressed { transform: scale(.95); }
-        .buddy-ball.armed {
-          background: radial-gradient(circle at 32% 26%, #FFD88A 0%, #F4A62C 50%, #D97706 100%);
-          box-shadow: 0 0 0 3px rgba(34,197,94,.78), 0 8px 22px rgba(196,106,8,.38), 0 2px 5px rgba(80,40,0,.22), inset 0 1px 0 rgba(255,255,255,.5);
-        }
-        .buddy-ball.armed .buddy-pulse { border-color: rgba(34,197,94,.78); animation-duration: 1.35s; }
-        .buddy-badge.armed { right: -9px; width: auto; min-width: 28px; padding: 0 4px; border-radius: 999px; font-size: 8px; letter-spacing: .02em; }
-        .buddy-ball.dragging, .buddy-ball.dragging:hover {
-          cursor: grabbing; transform: scale(.98); filter: none; transition: none;
-        }
-        .buddy-ball:disabled { cursor: default; opacity: .85; }
-        .buddy-glyph { transform: translateY(-1px); text-shadow: 0 1px 1px rgba(120,60,0,.25); pointer-events: none; }
-        .buddy-pulse {
-          position: absolute; inset: -7px; border-radius: 50%; border: 1.5px solid rgba(245,165,36,.62);
-          animation: buddy-pulse 2.4s ease-out infinite; pointer-events: none;
-        }
-        .buddy-badge {
-          position: absolute; right: -1px; bottom: 1px; width: 16px; height: 16px; border-radius: 50%;
-          background: #1c1917; border: 2px solid #fff; display: flex; align-items: center; justify-content: center;
-          font-size: 8.5px; font-weight: 700; color: #fff; box-sizing: border-box; pointer-events: none;
-        }
-        @keyframes buddy-pulse {
-          0% { transform: scale(.92); opacity: .85; }
-          70% { transform: scale(1.22); opacity: 0; }
-          100% { transform: scale(1.22); opacity: 0; }
-        }
-        @media (prefers-reduced-motion: reduce) { .buddy-pulse { animation: none; opacity: .5; } .buddy-ball { transition: none; } }
-      `}</style>
+    <div className="guide-ball-root" onContextMenu={openBallMenu}>
       <button
         type="button"
-        className={`buddy-ball${pressed ? " pressed" : ""}${dragging ? " dragging" : ""}${armed ? " armed" : ""}`}
+        className={`kiri-guide-ball${pressed ? " pressed" : ""}${dragging ? " dragging" : ""}${armed ? " armed" : ""}`}
         title={armed ? "已待命：切到目标软件后再点一次开始选区（右键取消待命，Esc 也可取消）" : "点我，帮你认按钮（按住拖动，右键打开菜单）"}
         aria-label={armed ? "已待命，切到目标软件后再点一次开始选区；右键或 Esc 取消待命" : "点我，帮你认按钮；按住可拖动，右键打开菜单"}
         data-armed={armed ? "true" : "false"}
@@ -254,9 +210,9 @@ export function BallWindow() {
         onPointerCancel={(event) => finishDrag(event, true)}
         onClick={handleClick}
       >
-        <span className="buddy-pulse" />
-        <span className="buddy-glyph">{armed ? "选" : "帮"}</span>
-        <span className={`buddy-badge${armed ? " armed" : ""}`}>{armed ? "再点" : "?"}</span>
+        <span className="guide-pulse" />
+        <span className="guide-glyph">{armed ? "选" : "帮"}</span>
+        <span className={`guide-badge${armed ? " armed" : ""}`}>{armed ? "再点" : "?"}</span>
       </button>
     </div>
   );

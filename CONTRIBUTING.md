@@ -1,12 +1,17 @@
-# Contributing to kiri
+# Contributing to please-guide-me
 
-Thanks for helping make kiri better. Pull requests are welcome for bug fixes,
+Thanks for helping make please-guide-me better. Pull requests are welcome for bug fixes,
 features, documentation, and translations, including your first contribution.
 
 AI-assisted contributions are welcome. You may use AI tools to help with code,
 tests, documentation, or translations. Please review and understand everything
 you submit, verify it with checks appropriate to the change, and include a
 summary of the change and your verification results in the PR.
+
+The project's AI development rules and workflow live in [`AGENTS.md`](AGENTS.md)
+and [`.agents/README.md`](.agents/README.md) (rules in `.agents/rules/`, project
+skills in `.agents/skills/`). Run `node scripts/check.mjs` before handing work
+off or opening a PR.
 
 CI runs required checks on ordinary commits; request platform acceptance packages
 or full verification explicitly. See `.github/workflows/build.yml` and `scripts/qa/ci-plan.py` for CI profiles.
@@ -20,15 +25,15 @@ Install Xcode Command Line Tools on macOS, MSVC C++ build tools on Windows,
 or the [Ubuntu dependencies](docs/linux.md#build-from-source) on Linux.
 
 ```bash
-git clone https://github.com/yuxino/kiri.git
-cd kiri
+git clone https://github.com/your-github-owner/please-guide-me.git
+cd please-guide-me
 pnpm install --frozen-lockfile
 pnpm tauri dev
 # Compile the application without packaging an installer:
 pnpm tauri build --no-bundle
 ```
 
-macOS development requires a stable signing identity (`KIRI_SIGNING_IDENTITY`; see `scripts/codesign-identity.sh`).
+macOS development requires a stable signing identity (`PLEASE_GUIDE_ME_SIGNING_IDENTITY`; legacy `KIRI_SIGNING_IDENTITY` remains a fallback; see `scripts/codesign-identity.sh` and `docs/please-guide-me.md`).
 Use the Tauri commands: a plain `cargo build` executable does not include
 frontend assets.
 
@@ -40,12 +45,18 @@ Before submitting changes:
 
 ```bash
 pnpm install --frozen-lockfile
+node scripts/check.mjs
+./scripts/check.sh
 pnpm test:release-tools
 pnpm build
 cargo test --locked --manifest-path src-tauri/Cargo.toml --all-targets
 cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 git diff --check
 ```
+
+Iterating on one layer? Use `./scripts/check.sh --quick frontend|rust|ci`; the
+full `./scripts/check.sh` runs from `node scripts/check.mjs`. Details are in
+`.agents/rules/verification.md`.
 
 `src-tauri` is the only Rust workspace. Do not add a parallel root Cargo
 workspace or a second Tauri application. Capture tests must use injected data

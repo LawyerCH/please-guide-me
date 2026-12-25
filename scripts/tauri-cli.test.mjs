@@ -90,6 +90,6 @@ test("adds only the stable macOS dev runner to a copied environment", () => {
   assert.equal(result.PATH, ["/repo/scripts", "/usr/bin"].join(path.delimiter));
   assert.equal(
     result.CARGO_TARGET_X86_64_APPLE_DARWIN_RUNNER,
-    "kiri-macos-dev-runner",
+    "please-guide-me-macos-dev-runner",
   );
 });

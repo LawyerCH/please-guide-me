@@ -111,7 +111,7 @@ fn offer(formats: [Format; 2]) -> Result<(), ClipboardFailure> {
 }
 
 pub fn write_image_to_clipboard(png: &[u8]) -> anyhow::Result<()> {
-    // Kiri stores image assets as PNG. Offer the original bytes first and
+    // please-guide-me stores image assets as PNG. Offer the original bytes first and
     // prepare the compatible DIB directly in its final allocation.
     let rgba = image::load_from_memory_with_format(png, image::ImageFormat::Png)
         .map_err(ClipboardFailure::failed)?

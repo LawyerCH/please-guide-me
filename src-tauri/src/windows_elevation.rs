@@ -3,7 +3,7 @@
 //!
 //! Shortcuts can fail while an elevated window such as Task Manager is in
 //! front. Integrity is a hint, not evidence that a WM_HOTKEY was dropped.
-//! Kiri never raises its own privilege on its own:
+//! please-guide-me never raises its own privilege on its own:
 //!
 //! * "Relaunch as Administrator" is an explicit action. It hands the
 //!   single-instance lock to a new elevated process through a short-lived
@@ -23,11 +23,11 @@ pub const HINT_COOLDOWN: Duration = Duration::from_secs(300);
 pub const HINT_DWELL_MS: u64 = 6_000;
 #[cfg(windows)]
 pub const HINT: &str =
-    "If shortcuts fail in this window, try relaunching Kiri as administrator.";
+    "If shortcuts fail in this window, try relaunching please-guide-me as administrator.";
 #[cfg(windows)]
-pub const RELAUNCH_FAILED: &str = "Couldn't relaunch Kiri as administrator.";
+pub const RELAUNCH_FAILED: &str = "Couldn't relaunch please-guide-me as administrator.";
 #[cfg(windows)]
-pub const ALREADY_ELEVATED: &str = "Kiri is already running as administrator.";
+pub const ALREADY_ELEVATED: &str = "please-guide-me is already running as administrator.";
 #[cfg(windows)]
 pub const BUSY: &str = "Finish or cancel the current capture or recording before relaunching.";
 /// Existing, already-translated command error for callers that cannot use this.
@@ -380,7 +380,7 @@ mod native {
     /// runs when Windows reports a new foreground window.
     pub fn start_foreground_watch(app: &tauri::AppHandle) {
         if is_elevated() {
-            log::info!("[elevation] Kiri is elevated; shortcut hints are not needed");
+            log::info!("[elevation] please-guide-me is elevated; shortcut hints are not needed");
             return;
         }
         let Some(own_integrity) = own_token().and_then(|token| integrity_rid(token.0)) else {
@@ -460,7 +460,7 @@ mod native {
             let Some(watcher) = guard.as_mut() else {
                 return;
             };
-            // Kiri's own feedback window owns the screen while it is visible:
+            // please-guide-me's own feedback window owns the screen while it is visible:
             // a hint must never replace a completion card. The state is left
             // unchanged, so the next foreground change can still report it.
             if crate::state::toast_is_visible(&watcher.app) {
@@ -509,7 +509,7 @@ mod native {
     }
 
     /// Starts the handoff and exits. The single-instance plugin makes a second
-    /// process hand its arguments to the first and exit, so the running Kiri
+    /// process hand its arguments to the first and exit, so the running please-guide-me
     /// must be gone before the elevated one starts. It cannot launch the
     /// elevated process itself and then exit: UAC may be declined, and the
     /// replacement would find the lock still held. A helper process therefore
@@ -538,7 +538,7 @@ mod native {
         })?;
         let mut stdout = child.stdout.take().ok_or_else(|| RELAUNCH_FAILED.to_string())?;
         // The helper answers only once it holds a handle to this process, so
-        // the PID it waits on cannot have been recycled when Kiri exits.
+        // the PID it waits on cannot have been recycled when please-guide-me exits.
         let (ready_tx, ready_rx) = mpsc::channel();
         thread::spawn(move || {
             let mut byte = [0u8; 1];
@@ -583,7 +583,7 @@ mod native {
     }
 
     /// Runs the relaunch helper when this process was started as one. A helper
-    /// never initializes Tauri, so it cannot become a second Kiri instance.
+    /// never initializes Tauri, so it cannot become a second please-guide-me instance.
     /// Returns `false` for an ordinary launch.
     pub fn run_relaunch_helper() -> bool {
         let args = std::env::args().collect::<Vec<_>>();
@@ -608,7 +608,7 @@ mod native {
         let directory = executable.parent().map(|dir| wide(dir.as_os_str()));
         let parameters = shell_parameters(&request.launch_args);
         if !shell_execute(w!("runas"), &file, &parameters, directory.as_deref()) {
-            // Declined or failed elevation: Kiri must come back as it was.
+            // Declined or failed elevation: please-guide-me must come back as it was.
             log::warn!("[elevation] elevated launch was not granted; restarting normally");
             shell_execute(w!("open"), &file, &parameters, directory.as_deref());
         }
@@ -793,7 +793,7 @@ mod tests {
                 "back\\slash".into(),
                 "trailing\\\\".into(),
                 "\\\"quoted\\\"".into(),
-                "C:\\Program Files\\Kiri\\".into(),
+                "C:\\Program Files\\please-guide-me\\".into(),
                 "素材 库".into(),
                 "  leading and trailing  ".into(),
             ],

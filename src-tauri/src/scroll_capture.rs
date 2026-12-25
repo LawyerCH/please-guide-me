@@ -111,7 +111,7 @@ impl StartupFailure {
                 ) {
                     "Scrolling capture requires desktop composition to exclude its controls."
                 } else {
-                    "Could not exclude Kiri controls from scrolling capture."
+                    "Could not exclude please-guide-me controls from scrolling capture."
                 }
             }
             StartupStage::OverlayTransition
@@ -1742,7 +1742,7 @@ mod tests {
             .context("Could not exclude scrolling capture controls");
         let failure = StartupFailure::new(StartupStage::RegionExclusion, cause);
         let diagnostic = failure.diagnostic();
-        assert!(diagnostic.starts_with("Could not exclude Kiri controls from scrolling capture."));
+        assert!(diagnostic.starts_with("Could not exclude please-guide-me controls from scrolling capture."));
         assert!(diagnostic.contains("stage=exclude-region-window"));
         assert!(diagnostic.contains(
             "Could not exclude scrolling capture controls: Win32 error 87 (HRESULT 0x80070057)"
@@ -1777,7 +1777,7 @@ mod tests {
             assert_eq!(
                 StartupFailure::detail(stage, "SetWindowDisplayAffinity failed: 0x80070057")
                     .notice(false),
-                Some("Could not exclude Kiri controls from scrolling capture.")
+                Some("Could not exclude please-guide-me controls from scrolling capture.")
             );
         }
     }

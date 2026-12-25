@@ -44,7 +44,7 @@ export function ScreenshotOcrSetting() {
   return <div className="kiri-settings-card kiri-screenshot-ocr-row" aria-busy={busy || (enabled === null && !error)}>
     <div className="kiri-screenshot-ocr-copy">
       <strong>{t("Search text in new screenshots")}</strong>
-      <span id="screenshot-ocr-description">{t("Kiri uses on-device OCR for screenshots saved after you turn this on.")}</span>
+      <span id="screenshot-ocr-description">{t("please-guide-me uses on-device OCR for screenshots saved after you turn this on.")}</span>
       {error && <span className="kiri-storage-error" role="alert">{t(error)}</span>}
     </div>
     {enabled === null && error ? (

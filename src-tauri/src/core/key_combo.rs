@@ -1,8 +1,8 @@
 //! Pure keystroke → keycap formatting for the recording keystroke overlay.
 //!
 //! Platform monitors report physical key presses; this module turns one press
-//! into the keycap label Kiri shows, in the same style as its shortcut
-//! settings, and recognizes Kiri's own recording shortcuts so they can be
+//! into the keycap label please-guide-me shows, in the same style as its shortcut
+//! settings, and recognizes please-guide-me's own recording shortcuts so they can be
 //! left out of the overlay. A label exists only for the on-screen overlay:
 //! nothing here logs, stores, or transmits a keystroke.
 
@@ -29,7 +29,7 @@ impl KeyModifiers {
 }
 
 /// Keycap label style. macOS uses glyphs without a separator, matching the
-/// shortcut labels Kiri already shows; other platforms use names joined by `+`.
+/// shortcut labels please-guide-me already shows; other platforms use names joined by `+`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyPlatform {
     Mac,
@@ -128,7 +128,7 @@ impl KeyStroke {
         })
     }
 
-    /// True when this press is exactly the given Kiri shortcut. Shortcuts are
+    /// True when this press is exactly the given please-guide-me shortcut. Shortcuts are
     /// matched by physical key, the way the operating system matches them.
     pub fn matches_shortcut(&self, shortcut: Shortcut) -> bool {
         self.code == Some(shortcut.key) && self.modifiers.matches(shortcut.mods)
@@ -136,7 +136,7 @@ impl KeyStroke {
 }
 
 /// Formats one key press as the keycap label shown in the overlay. Modifiers
-/// come first in Shift, Ctrl, Alt, Win/⌘ order, matching Kiri's shortcut
+/// come first in Shift, Ctrl, Alt, Win/⌘ order, matching please-guide-me's shortcut
 /// labels (`⇧⌘A` on macOS, `Shift+Ctrl+A` elsewhere).
 pub fn format_key_combo(stroke: &KeyStroke, platform: KeyPlatform) -> String {
     let mac = platform == KeyPlatform::Mac;

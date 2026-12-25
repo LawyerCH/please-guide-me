@@ -25,9 +25,9 @@ pub enum LibraryLocationError {
     Unavailable,
     #[error("library storage is being moved")]
     Migrating,
-    #[error("the selected folder is not a Kiri library")]
+    #[error("the selected folder is not a please-guide-me library")]
     InvalidLibrary,
-    #[error("the selected destination cannot contain the Kiri library")]
+    #[error("the selected destination cannot contain the please-guide-me library")]
     InvalidDestination,
     #[error("the selected library has a different identity")]
     LibraryIdentityMismatch,
@@ -283,12 +283,12 @@ impl LibraryContext {
                 Ok(()) => {
                     if let Some(parent) = backup.parent() {
                         if let Err(error) = sync_directory(parent) {
-                            log::warn!("could not sync replaced Kiri library cleanup: {error}");
+                            log::warn!("could not sync replaced please-guide-me library cleanup: {error}");
                         }
                     }
                 }
                 Err(error) => {
-                    log::warn!("could not remove replaced Kiri library backup: {error}")
+                    log::warn!("could not remove replaced please-guide-me library backup: {error}")
                 }
             }
         }
@@ -406,7 +406,7 @@ fn rollback_replaced_paths(root: &Path, backup: &Path) -> Result<()> {
         sync_directory(parent)?;
     }
     if let Err(error) = std::fs::remove_dir_all(&rollback_copy) {
-        log::warn!("could not remove rolled-back Kiri library copy: {error}");
+        log::warn!("could not remove rolled-back please-guide-me library copy: {error}");
     }
     Ok(())
 }

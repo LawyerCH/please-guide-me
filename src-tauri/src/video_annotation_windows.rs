@@ -148,7 +148,7 @@ pub(super) fn write_frame(
     unsafe {
         buffer.Lock(&mut pointer, None, None)?;
     }
-    // RGB32 sink input is bottom-up BGRA, matching Kiri's capture encoder.
+    // RGB32 sink input is bottom-up BGRA, matching please-guide-me's capture encoder.
     let target = unsafe { std::slice::from_raw_parts_mut(pointer, length as usize) };
     let stride = frame.width() as usize * 4;
     for (y, row) in frame.as_raw().chunks_exact(stride).enumerate() {

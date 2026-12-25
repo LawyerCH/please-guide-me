@@ -77,6 +77,59 @@ pub(super) fn place_ball(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+// Keep every row the same visual width: four Chinese characters, so the native
+// menu reads as one calm, aligned list instead of ragged command lengths.
+const BALL_MENU_LABEL_ARM_GUIDE: &str = "开始指路";
+const BALL_MENU_LABEL_CANCEL_ARMED: &str = "取消待命";
+const BALL_MENU_LABEL_SCREENSHOT: &str = "屏幕截图";
+const BALL_MENU_LABEL_OCR: &str = "文字识别";
+const BALL_MENU_LABEL_RECORD: &str = "屏幕录制";
+const BALL_MENU_LABEL_OPEN_LIBRARY: &str = "打开面板";
+const BALL_MENU_LABEL_HIDE_BALL: &str = "暂时隐藏";
+
+// Native popup menus open at the requested top-left point. The macOS menu is
+// six standard rows plus two separators tall (~166pt including padding); its
+// bottom edge lands just above the 80pt ball window. Horizontally the short
+// four-character labels yield an ~83pt menu on macOS, so x≈0 centers it over
+// the 60pt circle (which sits 10pt inside the 80pt window). Windows/Linux
+// menus are wider, so shift left to keep their right edge near the ball.
+#[cfg(target_os = "macos")]
+const BALL_MENU_X: f64 = -2.0;
+#[cfg(not(target_os = "macos"))]
+const BALL_MENU_X: f64 = -48.0;
+const BALL_MENU_ABOVE_BALL_Y: f64 = -178.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BallMenuAction {
+    ArmGuide,
+    CancelArmed,
+    CaptureScreenshot,
+    CaptureOcr,
+    CaptureRecord,
+    OpenLibrary,
+    HideBall,
+}
+
+fn ball_menu_action(id: &str) -> Option<BallMenuAction> {
+    match id {
+        BALL_MENU_ARM_GUIDE => Some(BallMenuAction::ArmGuide),
+        BALL_MENU_CANCEL_ARMED => Some(BallMenuAction::CancelArmed),
+        BALL_MENU_CAPTURE_SCREENSHOT => Some(BallMenuAction::CaptureScreenshot),
+        BALL_MENU_CAPTURE_OCR => Some(BallMenuAction::CaptureOcr),
+        BALL_MENU_CAPTURE_RECORD => Some(BallMenuAction::CaptureRecord),
+        BALL_MENU_OPEN_LIBRARY => Some(BallMenuAction::OpenLibrary),
+        BALL_MENU_HIDE_BALL => Some(BallMenuAction::HideBall),
+        _ => None,
+    }
+}
+
+fn start_capture_from_ball_menu(app: &AppHandle, mode: CaptureMode) {
+    if let Err(error) = set_armed(app, false) {
+        log::warn!("[guide] disarm before capture failed: {error}");
+    }
+    crate::schedule_capture_mode(app, "guide-ball-menu", mode);
+}
+
 pub(super) fn create_ball_window(app: &AppHandle) -> Result<(), String> {
     let policy = TransientWindowRole::CompletionFeedback;
     let window = WebviewWindowBuilder::new(
@@ -97,27 +150,45 @@ pub(super) fn create_ball_window(app: &AppHandle) -> Result<(), String> {
     .visible(false)
     .build()
     .map_err(|error| format!("Could not create Guide ball: {error}"))?;
-    window.on_menu_event(|window, event| match event.id().as_ref() {
-        BALL_MENU_CANCEL_ARMED => {
-            if let Err(error) = set_armed(window.app_handle(), false) {
-                log::error!("[guide] cancel armed failed: {error}");
+    window.on_menu_event(|window, event| {
+        let Some(action) = ball_menu_action(event.id().as_ref()) else {
+            return;
+        };
+        match action {
+            BallMenuAction::ArmGuide => {
+                if let Err(error) = set_armed(window.app_handle(), true) {
+                    log::error!("[guide] arm failed: {error}");
+                }
+            }
+            BallMenuAction::CancelArmed => {
+                if let Err(error) = set_armed(window.app_handle(), false) {
+                    log::error!("[guide] cancel armed failed: {error}");
+                }
+            }
+            BallMenuAction::CaptureScreenshot => {
+                start_capture_from_ball_menu(window.app_handle(), CaptureMode::Screenshot);
+            }
+            BallMenuAction::CaptureOcr => {
+                start_capture_from_ball_menu(window.app_handle(), CaptureMode::Ocr);
+            }
+            BallMenuAction::CaptureRecord => {
+                start_capture_from_ball_menu(window.app_handle(), CaptureMode::Record);
+            }
+            BallMenuAction::OpenLibrary => {
+                let _ = set_armed(window.app_handle(), false);
+                if let Err(error) =
+                    crate::show_library_window(window.app_handle(), "guide-ball-menu")
+                {
+                    log::error!("[guide] control panel open failed: {error}");
+                }
+            }
+            BallMenuAction::HideBall => {
+                let _ = set_armed(window.app_handle(), false);
+                if let Err(error) = window.hide() {
+                    log::error!("[guide] hide ball failed: {error}");
+                }
             }
         }
-        BALL_MENU_OPEN_LIBRARY => {
-            let _ = set_armed(window.app_handle(), false);
-            if let Err(error) =
-                crate::show_library_window(window.app_handle(), "guide-ball-menu")
-            {
-                log::error!("[guide] control panel open failed: {error}");
-            }
-        }
-        BALL_MENU_HIDE_BALL => {
-            let _ = set_armed(window.app_handle(), false);
-            if let Err(error) = window.hide() {
-                log::error!("[guide] hide ball failed: {error}");
-            }
-        }
-        _ => {}
     });
     platform::configure_transient_window(&window, policy);
     platform::set_window_capture_excluded(app, "guide-ball", true);
@@ -164,39 +235,46 @@ pub fn guide_show_ball_menu(app: AppHandle) -> Result<(), String> {
         .lock()
         .map(|armed| *armed)
         .unwrap_or(false);
-    let open_library = MenuItem::with_id(
+    let (guide_id, guide_label) = if armed {
+        (BALL_MENU_CANCEL_ARMED, BALL_MENU_LABEL_CANCEL_ARMED)
+    } else {
+        (BALL_MENU_ARM_GUIDE, BALL_MENU_LABEL_ARM_GUIDE)
+    };
+    let guide_item = MenuItem::with_id(&app, guide_id, guide_label, true, None::<&str>)
+        .map_err(|error| error.to_string())?;
+    let screenshot =
+        MenuItem::with_id(&app, BALL_MENU_CAPTURE_SCREENSHOT, BALL_MENU_LABEL_SCREENSHOT, true, None::<&str>)
+            .map_err(|error| error.to_string())?;
+    let ocr = MenuItem::with_id(&app, BALL_MENU_CAPTURE_OCR, BALL_MENU_LABEL_OCR, true, None::<&str>)
+        .map_err(|error| error.to_string())?;
+    let record =
+        MenuItem::with_id(&app, BALL_MENU_CAPTURE_RECORD, BALL_MENU_LABEL_RECORD, true, None::<&str>)
+            .map_err(|error| error.to_string())?;
+    let open_library =
+        MenuItem::with_id(&app, BALL_MENU_OPEN_LIBRARY, BALL_MENU_LABEL_OPEN_LIBRARY, true, None::<&str>)
+            .map_err(|error| error.to_string())?;
+    let hide_ball =
+        MenuItem::with_id(&app, BALL_MENU_HIDE_BALL, BALL_MENU_LABEL_HIDE_BALL, true, None::<&str>)
+            .map_err(|error| error.to_string())?;
+    let separator_capture = PredefinedMenuItem::separator(&app).map_err(|error| error.to_string())?;
+    let separator_panel = PredefinedMenuItem::separator(&app).map_err(|error| error.to_string())?;
+    let menu = Menu::with_items(
         &app,
-        BALL_MENU_OPEN_LIBRARY,
-        "打开控制面板",
-        true,
-        None::<&str>,
+        &[
+            &guide_item,
+            &separator_capture,
+            &screenshot,
+            &ocr,
+            &record,
+            &separator_panel,
+            &open_library,
+            &hide_ball,
+        ],
     )
     .map_err(|error| error.to_string())?;
-    let hide_ball =
-        MenuItem::with_id(&app, BALL_MENU_HIDE_BALL, "隐藏悬浮球", true, None::<&str>)
-            .map_err(|error| error.to_string())?;
-    let cancel_armed = if armed {
-        Some(
-            MenuItem::with_id(&app, BALL_MENU_CANCEL_ARMED, "取消待命", true, None::<&str>)
-                .map_err(|error| error.to_string())?,
-        )
-    } else {
-        None
-    };
-    let menu = if let Some(cancel) = cancel_armed.as_ref() {
-        Menu::with_items(&app, &[cancel, &open_library, &hide_ball])
-    } else {
-        Menu::with_items(&app, &[&open_library, &hide_ball])
-    }
-    .map_err(|error| error.to_string())?;
     // Open above the ball instead of at the pointer, otherwise the menu covers
-    // the top half of the 80pt ball. Position is relative to the ball window's
-    // top-left corner; right edges align with an 8pt gap.
-    let menu_position = if cancel_armed.is_some() {
-        LogicalPosition::new(-32.0, -88.0)
-    } else {
-        LogicalPosition::new(-32.0, -66.0)
-    };
+    // the ball itself. Position is relative to the ball window's top-left corner.
+    let menu_position = LogicalPosition::new(BALL_MENU_X, BALL_MENU_ABOVE_BALL_Y);
     platform::set_window_below_popup_menu(&ball, true);
     let result = ball
         .popup_menu_at(&menu, menu_position)
@@ -350,5 +428,62 @@ pub(super) fn create_or_update_card(
     position_card(&card, app)?;
     platform::show_window_without_activation(app, "guide-card", policy);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ball_menu_labels_share_one_visual_width() {
+        for label in [
+            BALL_MENU_LABEL_ARM_GUIDE,
+            BALL_MENU_LABEL_CANCEL_ARMED,
+            BALL_MENU_LABEL_SCREENSHOT,
+            BALL_MENU_LABEL_OCR,
+            BALL_MENU_LABEL_RECORD,
+            BALL_MENU_LABEL_OPEN_LIBRARY,
+            BALL_MENU_LABEL_HIDE_BALL,
+        ] {
+            assert_eq!(
+                label.chars().count(),
+                4,
+                "{label} should read as four Chinese characters"
+            );
+        }
+    }
+
+    #[test]
+    fn ball_menu_actions_cover_every_command_id() {
+        assert_eq!(
+            ball_menu_action(BALL_MENU_ARM_GUIDE),
+            Some(BallMenuAction::ArmGuide)
+        );
+        assert_eq!(
+            ball_menu_action(BALL_MENU_CANCEL_ARMED),
+            Some(BallMenuAction::CancelArmed)
+        );
+        assert_eq!(
+            ball_menu_action(BALL_MENU_CAPTURE_SCREENSHOT),
+            Some(BallMenuAction::CaptureScreenshot)
+        );
+        assert_eq!(
+            ball_menu_action(BALL_MENU_CAPTURE_OCR),
+            Some(BallMenuAction::CaptureOcr)
+        );
+        assert_eq!(
+            ball_menu_action(BALL_MENU_CAPTURE_RECORD),
+            Some(BallMenuAction::CaptureRecord)
+        );
+        assert_eq!(
+            ball_menu_action(BALL_MENU_OPEN_LIBRARY),
+            Some(BallMenuAction::OpenLibrary)
+        );
+        assert_eq!(
+            ball_menu_action(BALL_MENU_HIDE_BALL),
+            Some(BallMenuAction::HideBall)
+        );
+        assert_eq!(ball_menu_action("guide-ball-unknown"), None);
+    }
 }
 

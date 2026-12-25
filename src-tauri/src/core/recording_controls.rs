@@ -94,12 +94,17 @@ pub fn resize_at_controls(
     ((x, y), up)
 }
 
+#[cfg(any(target_os = "linux", test))]
 const OUTSIDE_GAP: f64 = 8.0;
+#[cfg(any(target_os = "linux", test))]
 const MIN_VISIBLE_CONTROLS_WIDTH: f64 = 96.0;
+#[cfg(any(target_os = "linux", test))]
 const MIN_VISIBLE_CONTROLS_HEIGHT: f64 = 28.0;
+#[cfg(any(target_os = "linux", test))]
 /// Shell notifications on GNOME and KDE occupy the top of the display.
 const NOTIFICATION_BAND_HEIGHT: f64 = 120.0;
 
+#[cfg(any(target_os = "linux", test))]
 fn finite_positive(rect: Rect) -> bool {
     [rect.x, rect.y, rect.width, rect.height]
         .iter()
@@ -108,6 +113,7 @@ fn finite_positive(rect: Rect) -> bool {
         && rect.height > 0.0
 }
 
+#[cfg(any(target_os = "linux", test))]
 fn intersects(a: Rect, b: Rect) -> bool {
     a.width > 0.0
         && a.height > 0.0
@@ -119,6 +125,7 @@ fn intersects(a: Rect, b: Rect) -> bool {
         && a.y + a.height > b.y
 }
 
+#[cfg(any(target_os = "linux", test))]
 fn intersection(a: Rect, b: Rect) -> Rect {
     let x = a.x.max(b.x);
     let y = a.y.max(b.y);
@@ -127,6 +134,7 @@ fn intersection(a: Rect, b: Rect) -> Rect {
     Rect::new(x, y, (right - x).max(0.0), (bottom - y).max(0.0))
 }
 
+#[cfg(any(target_os = "linux", test))]
 fn clamp_origin(origin: f64, length: f64, screen_origin: f64, screen_length: f64) -> f64 {
     if length >= screen_length {
         screen_origin
@@ -135,6 +143,7 @@ fn clamp_origin(origin: f64, length: f64, screen_origin: f64, screen_length: f64
     }
 }
 
+#[cfg(any(target_os = "linux", test))]
 /// The bar must lie fully on screen and stay one point clear of the selection
 /// so a scaled window border cannot cross into the crop.
 fn outside_panel_is_recordable(panel: Rect, screen: Rect, region: Rect) -> bool {
@@ -146,6 +155,7 @@ fn outside_panel_is_recordable(panel: Rect, screen: Rect, region: Rect) -> bool 
         && !intersects(panel, Rect::new(region.x - 1.0, region.y - 1.0, region.width + 2.0, region.height + 2.0))
 }
 
+#[cfg(any(target_os = "linux", test))]
 fn outside_candidate(screen: Rect, region: Rect, size: (f64, f64), x: f64, y: f64) -> Option<Rect> {
     let width = size.0.min(screen.width).max(1.0);
     let height = size.1;
@@ -159,6 +169,7 @@ fn outside_candidate(screen: Rect, region: Rect, size: (f64, f64), x: f64, y: f6
     outside_panel_is_recordable(raw, screen, region).then_some(raw)
 }
 
+#[cfg(any(target_os = "linux", test))]
 /// Place recording controls in global logical points so the window cannot be
 /// encoded. Linux capture is cropped to the selection and cannot exclude a
 /// window that overlaps it. macOS and Windows keep using [`controls_frame`],
@@ -196,6 +207,7 @@ pub fn controls_frame_outside_capture(screen: Rect, region: Rect, size: (f64, f6
     candidates.into_iter().find_map(|(x, y)| outside_candidate(screen, region, size, x, y))
 }
 
+#[cfg(any(target_os = "linux", test))]
 /// Thin monochrome strokes just outside the selection. Empty when the
 /// selection is flush with the screen and a stroke would fall inside the crop.
 pub fn outside_capture_strokes(screen: Rect, region: Rect, thickness: f64) -> Vec<Rect> {
@@ -215,6 +227,7 @@ pub fn outside_capture_strokes(screen: Rect, region: Rect, thickness: f64) -> Ve
         .collect()
 }
 
+#[cfg(any(target_os = "linux", test))]
 /// A mapped outline window is usable only when it is still the requested thin
 /// stroke and does not cross into the encoded rectangle.
 ///
@@ -242,6 +255,7 @@ pub fn stroke_window_is_safe(requested: Rect, realized: Rect, region: Rect) -> b
         && !intersects(realized, region)
 }
 
+#[cfg(any(target_os = "linux", test))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LinuxRecordingIndicator {
     /// Controls and/or an outline that sit outside the encoded rectangle.
@@ -252,6 +266,7 @@ pub enum LinuxRecordingIndicator {
     TrayOnly,
 }
 
+#[cfg(any(target_os = "linux", test))]
 /// Decide which Linux recording indicator can be shown without encoding it.
 /// `can_position` is false when the compositor ignores toplevel placement.
 pub fn linux_recording_indicator(screen: Rect, region: Rect, can_position: bool) -> LinuxRecordingIndicator {

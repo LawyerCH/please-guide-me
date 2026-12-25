@@ -39,3 +39,7 @@ vite.config.d.ts
 /.agents/handoff/CURRENT.md
 /.agents/handoff/LOG.md
 /.agents/handoff/archive/
+
+# Python bytecode caches from CI invariant tests
+__pycache__/
+*.py[cod]

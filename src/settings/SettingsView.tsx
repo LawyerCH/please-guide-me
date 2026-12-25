@@ -18,6 +18,7 @@ import { DockVisibilityRow } from "./DockVisibilityRow";
 import { GifQualityRow } from "./GifQualityRow";
 import { StartupSettingsRow } from "./StartupSettingsRow";
 import { SupportLinks } from "./SupportLinks";
+import { LicenseDialog } from "../features/licenses/LicenseDialog";
 import { ReleaseNotes } from "./ReleaseNotes";
 import { OcrSettingsSection, ScreenshotOcrSetting } from "./OcrSettingsSection";
 import { useDialogFocusTrap } from "./useDialogFocusTrap";
@@ -230,6 +231,7 @@ export function SettingsView({ updater }: { updater: AppUpdater }) {
 
 function AboutSettingsSection({ updater }: { updater: AppUpdater }) {
   const [copyState, setCopyState] = useState<"idle" | "copying" | "copied" | "error">("idle");
+  const [licenseOpen, setLicenseOpen] = useState(false);
   const copying = useRef(false);
   useEffect(() => {
     if (copyState !== "copied") return;
@@ -390,6 +392,15 @@ function AboutSettingsSection({ updater }: { updater: AppUpdater }) {
         </button>
         {copyState === "error" && <span className="kiri-support-copy-status" role="alert">{t("Couldn't copy info. Try again.")}</span>}
         <SupportLinks isWindows={isWindows} />
+        <button
+          type="button"
+          className="kiri-button kiri-button--secondary"
+          aria-label={t("Open Source Licenses")}
+          onClick={() => setLicenseOpen(true)}
+        >
+          <KiriIcon name="doc.on.doc" size={15} />
+          <span>{t("Open Source Licenses")}</span>
+        </button>
         {updateState.kind === "error" && (
           <button
             type="button"
@@ -400,6 +411,7 @@ function AboutSettingsSection({ updater }: { updater: AppUpdater }) {
           </button>
         )}
       </div>
+      {licenseOpen && <LicenseDialog onClose={() => setLicenseOpen(false)} />}
     </section>
   );
 }

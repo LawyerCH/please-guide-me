@@ -17,7 +17,7 @@
 5. **Tauri 边界**：窗口只按 `src-tauri/capabilities/` 白名单授权；guide 窗口权限独立在 `src-tauri/capabilities/guide.json`，不得并入默认权限；前端不碰 Node/文件系统，跨层走 `invoke`/事件；不新增并行 Cargo workspace 或第二个 Tauri app。
 6. **guide 数据驱动**：适配器与知识库在 `src-tauri/resources/guide/`；界面与后端生产代码不写死应用名、知识库或选区提示；未适配应用明确说明，不硬套其它软件知识。
 7. **发布说明**：公开 release notes 必须英文在前、简体中文在后（`## English` / `## 中文`）；用户可见文案保持 locale 键完整。
-8. **验证诚实**：以 `.agents/rules/verification.md` 为准；改动后先跑 `node scripts/check.mjs`，交付前跑 `./scripts/check.sh`；没跑或没验证必须明说，不谎报。
+8. **验证诚实**：以 `.agents/rules/verification.md` 为准；改动后先跑 `node scripts/check.mjs --fast`，交付前跑 `node scripts/check.mjs`；没跑或没验证必须明说，不谎报。
 
 ## 文档地图（按需读）
 
@@ -34,5 +34,5 @@
 ## 技能与门禁
 
 - 项目技能在 `.agents/skills/`：`tauri-dev`、`backend-dev`、`frontend-design`、`guide-dev`；客户端入口由 `node scripts/sync-agent-entry.mjs --write` 生成，不手改 `.claude/skills/`、`.trae/skills/`、`.claude/rules/`、`.trae/rules/`（`.trae/rules/agents.md` 是手写入口）。
-- 配置唯一源 `.agents/kit.json`；门禁 `node scripts/check.mjs` 会跑 stub、交接、红线预算、规则机制、guide 边界与全量 `./scripts/check.sh`；阶段循环可用 `./scripts/check.sh --quick frontend|rust|ci`。
+- 配置唯一源 `.agents/kit.json`；门禁 `node scripts/check.mjs` 会跑 stub、交接、红线预算、规则机制、guide 边界与全量 `./scripts/check.sh`；迭代用 `node scripts/check.mjs --fast` 或 `./scripts/check.sh --quick frontend|rust|ci`，改门禁脚本跑 `pnpm test:agent-gates`。
 - 会话交接在 `.agents/handoff/`：`node scripts/handoff.mjs new --title "..."`、`start`、`done`；不要手改 `CURRENT.md`、`LOG.md` 与 archive 目录生成物。

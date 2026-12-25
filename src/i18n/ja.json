@@ -936,5 +936,15 @@
   "Strokes are recorded. Clearing only affects future frames.": "描いた線は録画されます。消去しても録画済みの映像には残ります。",
   "Recording annotations unavailable": "録画中の注釈は利用できません",
   "Draw Once": "一度だけ描画",
-  "Clear Recording Annotations": "録画中の注釈を消去"
+  "Clear Recording Annotations": "録画中の注釈を消去",
+  "Open Source Licenses": "オープンソースライセンス",
+  "Project license": "プロジェクトライセンス",
+  "All rights reserved": "全著作権所有",
+  "please-guide-me's own code, branding, and documentation are currently proprietary. All rights are reserved, and no open-source license is granted for these parts yet.": "please-guide-me の独自コード、ブランド、ドキュメントは現在プロプライエタリであり、全著作権を留保します。これらの部分にはまだオープンソースライセンスは付与されていません。",
+  "Upstream and bundled components": "上流および同梱コンポーネント",
+  "Third-party and upstream components remain under their own licenses; the terms below do not change them.": "上流および第三者のコンポーネントは、以下に示すそれぞれのライセンスの下に残ります。本表示はその条件を変更しません。",
+  "View license text": "ライセンス全文を表示",
+  "Third-party dependencies": "第三者依存関係",
+  "JavaScript": "JavaScript",
+  "Rust": "Rust"
 }

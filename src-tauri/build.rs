@@ -24,6 +24,10 @@ fn main() {
             .file("src/macos_startup.m")
             .flag("-fobjc-arc")
             .flag("-fmodules")
+            // Xcode 26/macOS 27 SDK deprecates a few AVFoundation calls in
+            // favour of macOS 27-only replacements; keep supporting older
+            // deployment targets without flooding every build with warnings.
+            .flag("-Wno-deprecated-declarations")
             .compile("kiri_macos_media");
         for framework in [
             "AVFoundation",

@@ -936,5 +936,15 @@
   "Strokes are recorded. Clearing only affects future frames.": "Штрихи потрапляють у запис. Після очищення вони залишаються на попередніх кадрах.",
   "Recording annotations unavailable": "Розмітка під час запису недоступна",
   "Draw Once": "Один штрих",
-  "Clear Recording Annotations": "Очистити розмітку запису"
+  "Clear Recording Annotations": "Очистити розмітку запису",
+  "Open Source Licenses": "Ліцензії відкритого коду",
+  "Project license": "Ліцензія проєкту",
+  "All rights reserved": "Усі права захищено",
+  "please-guide-me's own code, branding, and documentation are currently proprietary. All rights are reserved, and no open-source license is granted for these parts yet.": "Власний код, бренд і документація please-guide-me наразі є пропрієтарними. Усі права захищено; відкриту ліцензію для цих частин ще не надано.",
+  "Upstream and bundled components": "Компоненти upstream і вбудовані компоненти",
+  "Third-party and upstream components remain under their own licenses; the terms below do not change them.": "Компоненти upstream і третіх сторін залишаються під їхніми ліцензіями нижче; ці умови їх не змінюють.",
+  "View license text": "Показати текст ліцензії",
+  "Third-party dependencies": "Сторонні залежності",
+  "JavaScript": "JavaScript",
+  "Rust": "Rust"
 }

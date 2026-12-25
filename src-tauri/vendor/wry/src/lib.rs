@@ -341,6 +341,10 @@
 #![allow(clippy::new_without_default)]
 #![allow(clippy::default_constructed_unit_structs)]
 #![allow(clippy::type_complexity)]
+// macOS 27 SDK deprecates several AppKit constants used by this fork, and its
+// objc2 bindings mark some calls safe; keep builds quiet without changing
+// runtime behaviour.
+#![cfg_attr(target_os = "macos", allow(deprecated, unused_unsafe))]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 // #[cfg(any(target_os = "macos", target_os = "ios"))]

@@ -936,5 +936,15 @@
   "Strokes are recorded. Clearing only affects future frames.": "Lijnen worden opgenomen. Wissen verandert eerder opgenomen beelden niet.",
   "Recording annotations unavailable": "Annotaties tijdens de opname niet beschikbaar",
   "Draw Once": "Eenmaal tekenen",
-  "Clear Recording Annotations": "Opnameannotaties wissen"
+  "Clear Recording Annotations": "Opnameannotaties wissen",
+  "Open Source Licenses": "Opensourcelicenties",
+  "Project license": "Projectlicentie",
+  "All rights reserved": "Alle rechten voorbehouden",
+  "please-guide-me's own code, branding, and documentation are currently proprietary. All rights are reserved, and no open-source license is granted for these parts yet.": "Eigen code, branding en documentatie van please-guide-me zijn momenteel eigendom. Alle rechten voorbehouden; voor deze onderdelen is nog geen opensourcelicentie verleend.",
+  "Upstream and bundled components": "Upstream- en meegeleverde componenten",
+  "Third-party and upstream components remain under their own licenses; the terms below do not change them.": "Upstream- en externe componenten vallen hieronder onder hun eigen licenties; deze voorwaarden veranderen die niet.",
+  "View license text": "Licentietekst bekijken",
+  "Third-party dependencies": "Afhankelijkheden van derden",
+  "JavaScript": "JavaScript",
+  "Rust": "Rust"
 }

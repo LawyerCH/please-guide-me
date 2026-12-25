@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -35,6 +36,26 @@ FORBIDDEN_PROSE_PATHS = (
     "docs/architecture.md",
     "docs/roadmap.md",
     "docs/windows-capture-incident.md",
+)
+
+PROJECT_LICENSE_ID = "LicenseRef-PleaseGuideMe-Proprietary"
+OPEN_SOURCE_GRANT_RE = re.compile(
+    r"Permission is hereby granted|THE SOFTWARE IS PROVIDED \"AS IS\""
+)
+UPSTREAM_LICENSE_SHA256 = {
+    "LICENSES/KIRI-MIT.txt": "97a22a00f584087924df7593e57fa164d02b180ca90b34dad69b23af77cd70d8",
+    "LICENSES/Apache-2.0.txt": "6dcd8c31a103940f8e10611eb41820aaf9be19691abc7e1528b853d8dfe1aec4",
+}
+REQUIRED_LICENSE_ARTIFACTS = (
+    "LICENSE",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSES/README.md",
+    "LICENSES/KIRI-MIT.txt",
+    "LICENSES/Apache-2.0.txt",
+    "docs/licenses.md",
+    "src/features/licenses/licenses.generated.json",
+    "src/features/licenses/LicenseDialog.tsx",
 )
 
 FRONTEND_NET_RE = re.compile(r"\bWebSocket\s*\(|XMLHttpRequest|navigator\.sendBeacon|\bEventSource\s*\(")
@@ -211,11 +232,67 @@ def check_agent_doc_budget(root: Path, errors: list[str], enforce_budget: bool) 
         )
 
 
+def check_license_notices(root: Path, errors: list[str]) -> None:
+    for rel in REQUIRED_LICENSE_ARTIFACTS:
+        target = root / rel
+        if not target.is_file():
+            errors.append(f"missing required license/compliance artifact: {rel}")
+    license_path = root / "LICENSE"
+    if license_path.is_file():
+        license_text = license_path.read_text(encoding="utf-8", errors="replace")
+        if PROJECT_LICENSE_ID not in license_text:
+            errors.append(f"LICENSE must declare the product license {PROJECT_LICENSE_ID}")
+        if OPEN_SOURCE_GRANT_RE.search(license_text):
+            errors.append("LICENSE grants open-source permissions that contradict the product's reserved-rights license")
+    package_json = root / "package.json"
+    if package_json.is_file():
+        try:
+            pkg_license = json.loads(package_json.read_text(encoding="utf-8")).get("license")
+        except (OSError, ValueError):
+            pkg_license = None
+        if pkg_license != "UNLICENSED":
+            errors.append("package.json: license must stay UNLICENSED so npm never assumes an open-source license")
+    for rel, expected_sha in UPSTREAM_LICENSE_SHA256.items():
+        target = root / rel
+        if target.is_file():
+            actual_sha = hashlib.sha256(target.read_bytes()).hexdigest()
+            if actual_sha != expected_sha:
+                errors.append(f"upstream license text changed without updating compliance records: {rel}")
+    product_name_re = re.compile(r"please[- ]guide[- ]me", re.IGNORECASE)
+    notice_path = root / "NOTICE"
+    if notice_path.is_file() and not product_name_re.search(notice_path.read_text(encoding="utf-8", errors="replace")):
+        errors.append("NOTICE must identify please-guide-me and its upstream components")
+    notices_path = root / "THIRD_PARTY_NOTICES.md"
+    if notices_path.is_file():
+        notices_text = notices_path.read_text(encoding="utf-8", errors="replace")
+        if not product_name_re.search(notices_text) or "Kiri" not in notices_text:
+            errors.append("THIRD_PARTY_NOTICES.md must cover both please-guide-me and upstream Kiri attribution")
+    licenses_doc = root / "docs/licenses.md"
+    if licenses_doc.is_file() and PROJECT_LICENSE_ID not in licenses_doc.read_text(encoding="utf-8", errors="replace"):
+        errors.append("docs/licenses.md must document the product license identifier and layering")
+    generated_path = root / "src/features/licenses/licenses.generated.json"
+    if generated_path.is_file():
+        try:
+            data = json.loads(generated_path.read_text(encoding="utf-8"))
+        except ValueError:
+            errors.append("src/features/licenses/licenses.generated.json is not valid JSON")
+            data = {}
+        if data.get("formatVersion") != 1 or data.get("project", {}).get("license") != PROJECT_LICENSE_ID:
+            errors.append("licenses.generated.json must keep formatVersion 1 and the product license declaration")
+        upstream = {item.get("id"): item for item in data.get("upstream", []) if isinstance(item, dict)}
+        if upstream.get("upstream-kiri", {}).get("license") != "MIT" or upstream.get("ocr-runtime", {}).get("license") != "Apache-2.0":
+            errors.append("licenses.generated.json must keep upstream Kiri MIT and OCR runtime Apache-2.0 attribution separate")
+    dialog_path = root / "src/features/licenses/LicenseDialog.tsx"
+    if dialog_path.is_file() and "licenses.generated.json" not in dialog_path.read_text(encoding="utf-8", errors="replace"):
+        errors.append("LicenseDialog must render the generated license data instead of hand-written notices")
+
+
 def check_repo(root: Path, enforce_budget: bool = True) -> list[str]:
     errors: list[str] = []
     check_version_parity(root, errors)
     check_i18n_invariants(root, errors)
     check_privacy_and_platform_boundaries(root, errors)
+    check_license_notices(root, errors)
     check_user_docs_and_links(root, errors)
     check_agent_doc_budget(root, errors, enforce_budget=enforce_budget)
     return errors

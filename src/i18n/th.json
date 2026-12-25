@@ -936,5 +936,15 @@
   "Strokes are recorded. Clearing only affects future frames.": "เส้นที่วาดจะถูกบันทึก การลบไม่มีผลต่อภาพที่บันทึกไปแล้ว",
   "Recording annotations unavailable": "ไม่สามารถวาดขณะบันทึกได้",
   "Draw Once": "วาดครั้งเดียว",
-  "Clear Recording Annotations": "ล้างเส้นที่วาดขณะบันทึก"
+  "Clear Recording Annotations": "ล้างเส้นที่วาดขณะบันทึก",
+  "Open Source Licenses": "สัญญาอนุญาตโอเพนซอร์ส",
+  "Project license": "สัญญาอนุญาตของโครงการ",
+  "All rights reserved": "สงวนลิขสิทธิ์",
+  "please-guide-me's own code, branding, and documentation are currently proprietary. All rights are reserved, and no open-source license is granted for these parts yet.": "โค้ด แบรนด์ และเอกสารของ please-guide-me เป็นกรรมสิทธิ์เฉพาะปัจจุบัน สงวนลิขสิทธิ์ทั้งหมด และยังไม่มีการอนุญาตแบบโอเพนซอร์สสำหรับส่วนเหล่านี้",
+  "Upstream and bundled components": "คอมโพเนนต์ต้นน้ำและที่รวมมา",
+  "Third-party and upstream components remain under their own licenses; the terms below do not change them.": "คอมโพเนนต์ต้นน้ำและของบุคคลที่สามยังคงอยู่ภายใต้สัญญาอนุญาตของตนด้านล่าง ข้อกำหนดนี้ไม่เปลี่ยนแปลงเงื่อนไขเหล่านั้น",
+  "View license text": "ดูข้อความสัญญาอนุญาต",
+  "Third-party dependencies": "ไลบรารีที่พึ่งพาของบุคคลที่สาม",
+  "JavaScript": "JavaScript",
+  "Rust": "Rust"
 }

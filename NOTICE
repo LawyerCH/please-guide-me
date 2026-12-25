@@ -1,0 +1,30 @@
+please-guide-me
+Copyright (c) 2026 please-guide-me project owner.
+
+This product includes or is derived from the following third-party components.
+Their own licenses continue to apply to those components; please-guide-me's
+own code is currently proprietary and covered by the root LICENSE file.
+
+Upstream base
+-------------
+Kiri (https://github.com/yuxino/kiri)
+Copyright (c) 2026 yuxino
+License: MIT
+Full text: LICENSES/KIRI-MIT.txt
+
+Bundled local OCR runtime
+-------------------------
+nbocr 0.2.3 — https://github.com/zibo-chen/newbee-ocr-cli/tree/v0.2.3
+Rust Paddle OCR v2.3.1 — https://github.com/zibo-chen/rust-paddle-ocr/tree/v2.3.1
+PaddleOCR — https://github.com/PaddlePaddle/PaddleOCR
+MNN — https://github.com/alibaba/MNN
+License: Apache License 2.0
+Full text: LICENSES/Apache-2.0.txt
+Original notice: src-tauri/ocr/NOTICE.txt
+
+Third-party dependencies
+------------------------
+JavaScript and Rust packages resolved from package.json, pnpm-lock.yaml, and
+src-tauri/Cargo.lock are listed in THIRD_PARTY_NOTICES.md. The same license
+list and license texts are available in the app under Settings > About >
+Open Source Licenses.

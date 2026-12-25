@@ -142,6 +142,10 @@ check('A4', 'kit.json 门禁登记与文件存在', () => {
       fail(`gateScripts 指向不存在的脚本：${gate.script}`)
     }
   }
+  const projectGate = gates.find((gate) => gate.script === 'scripts/agents/check-project.mjs')
+  if (!projectGate || projectGate.fullOnly !== true) {
+    fail('gateScripts 里的 scripts/agents/check-project.mjs 必须标记 fullOnly: true（供 --fast 跳过）')
+  }
   const machine = Array.isArray(kit.machineCheckScripts) ? kit.machineCheckScripts : []
   if (!machine.length) fail('machineCheckScripts 为空')
   for (const rel of machine) {

@@ -36,13 +36,19 @@
       "target/ocr-runtime/models/PP-OCRv6_small_rec.mnn": "ocr-runtime/PP-OCRv6_small_rec.mnn",
       "target/ocr-runtime/models/ppocr_keys_v6_small.txt": "ocr-runtime/ppocr_keys_v6_small.txt",
       "ocr/LICENSE": "ocr-runtime/LICENSE",
-      "ocr/NOTICE.txt": "ocr-runtime/NOTICE.txt"
+      "ocr/NOTICE.txt": "ocr-runtime/NOTICE.txt",
+      "../LICENSE": "licenses/LICENSE",
+      "../NOTICE": "licenses/NOTICE",
+      "../THIRD_PARTY_NOTICES.md": "licenses/THIRD_PARTY_NOTICES.md",
+      "../LICENSES/README.md": "licenses/LICENSES/README.md",
+      "../LICENSES/KIRI-MIT.txt": "licenses/LICENSES/KIRI-MIT.txt",
+      "../LICENSES/Apache-2.0.txt": "licenses/LICENSES/Apache-2.0.txt"
     },
     "createUpdaterArtifacts": true,
     "targets": "all",
     "category": "Utility",
-    "shortDescription": "A local-first capture workspace with step-by-step button guidance",
-    "longDescription": "Capture screenshots, annotate, recognize text, record regions, and keep everything in a local library. A floating guide ball explains buttons in plain language as you go. No cloud required.",
+    "shortDescription": "A local-first floating guide ball that explains what buttons do, step by step",
+    "longDescription": "Point at a button in a supported app and get clear step-by-step guidance, examples, and spoken explanations. please-guide-me runs locally, keeps captures and guide data on your device, and can stay out of your Dock with a menu-bar companion.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -69,7 +75,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMxQTIxQzZBODYwQzExRkYKUldUL0VReUdhaHlpTVhQWjNza1N4ajd3eXZTakNWUDdKSjBiUVhUU01aRitockpTMC9EZms4cjQK",
       "endpoints": [
-        "https://github.com/your-github-owner/please-guide-me/releases/latest/download/latest.json"
+        "https://github.com/LawyerCH/please-guide-me/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

@@ -936,5 +936,15 @@
   "Strokes are recorded. Clearing only affects future frames.": "筆跡會錄入影片，清除後只影響接下來的畫面。",
   "Recording annotations unavailable": "暫時無法在錄影時標註",
   "Draw Once": "畫一筆",
-  "Clear Recording Annotations": "清除錄影標註"
+  "Clear Recording Annotations": "清除錄影標註",
+  "Open Source Licenses": "開源授權",
+  "Project license": "專案授權",
+  "All rights reserved": "保留所有權利",
+  "please-guide-me's own code, branding, and documentation are currently proprietary. All rights are reserved, and no open-source license is granted for these parts yet.": "please-guide-me 的自有程式碼、品牌與文件目前為專有內容，保留所有權利；這些部分尚未授予開源授權。",
+  "Upstream and bundled components": "上游與內建元件",
+  "Third-party and upstream components remain under their own licenses; the terms below do not change them.": "第三方與上游元件繼續依下方各自的授權，本說明不改變其條款。",
+  "View license text": "檢視授權全文",
+  "Third-party dependencies": "第三方相依套件",
+  "JavaScript": "JavaScript",
+  "Rust": "Rust"
 }

@@ -1,22 +1,39 @@
-MIT License
+please-guide-me Proprietary License (All Rights Reserved)
 
-Copyright (c) 2026 yuxino
+Copyright (c) 2026 please-guide-me project owner. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This repository contains several layers of material with different licenses.
+This file states the default terms for please-guide-me's own work; it does not
+replace or limit the licenses of upstream or third-party material described
+in NOTICE, LICENSES/, and THIRD_PARTY_NOTICES.md.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. please-guide-me original work
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+   Unless a file states otherwise, the source code, object code, user
+   interface, visual design, documentation, branding, and other original
+   materials created for please-guide-me are proprietary. All rights are
+   reserved. No license is granted to use, copy, modify, merge, publish,
+   distribute, sublicense, or sell these materials, in whole or in part,
+   except with prior written permission from the project owner.
 
+   No open-source license has been selected for these materials yet. The
+   project owner may adopt a different license for future releases, but that
+   choice does not automatically apply retroactively to rights already granted.
+
+2. Upstream Kiri (MIT)
+
+   Portions derived from Kiri (https://github.com/yuxino/kiri) remain under
+   the MIT License. The original copyright and permission notice are
+   reproduced verbatim in LICENSES/KIRI-MIT.txt and must be retained in all
+   copies or substantial portions of the upstream work. This notice does not
+   reclaim or restrict rights already granted under that MIT License.
+
+3. Bundled OCR runtime and third-party dependencies
+
+   The bundled OCR runtime (nbocr, PaddleOCR, MNN) and third-party Rust and
+   JavaScript dependencies remain under their own licenses, including the
+   Apache License 2.0 for the OCR runtime. See LICENSES/Apache-2.0.txt,
+   src-tauri/ocr/NOTICE.txt, NOTICE, and THIRD_PARTY_NOTICES.md. Nothing in
+   this file limits rights granted by those licenses.
+
+SPDX-License-Identifier: LicenseRef-PleaseGuideMe-Proprietary

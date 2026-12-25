@@ -936,5 +936,15 @@
   "Strokes are recorded. Clearing only affects future frames.": "Strokes are recorded. Clearing only affects future frames.",
   "Recording annotations unavailable": "Recording annotations unavailable",
   "Draw Once": "Draw Once",
-  "Clear Recording Annotations": "Clear Recording Annotations"
+  "Clear Recording Annotations": "Clear Recording Annotations",
+  "Open Source Licenses": "Open Source Licenses",
+  "Project license": "Project license",
+  "All rights reserved": "All rights reserved",
+  "please-guide-me's own code, branding, and documentation are currently proprietary. All rights are reserved, and no open-source license is granted for these parts yet.": "please-guide-me's own code, branding, and documentation are currently proprietary. All rights are reserved, and no open-source license is granted for these parts yet.",
+  "Upstream and bundled components": "Upstream and bundled components",
+  "Third-party and upstream components remain under their own licenses; the terms below do not change them.": "Third-party and upstream components remain under their own licenses; the terms below do not change them.",
+  "View license text": "View license text",
+  "Third-party dependencies": "Third-party dependencies",
+  "JavaScript": "JavaScript",
+  "Rust": "Rust"
 }

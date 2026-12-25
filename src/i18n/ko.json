@@ -936,5 +936,15 @@
   "Strokes are recorded. Clearing only affects future frames.": "그린 선은 녹화됩니다. 지워도 이미 녹화된 화면에는 남습니다.",
   "Recording annotations unavailable": "녹화 중 주석을 사용할 수 없습니다",
   "Draw Once": "한 번 그리기",
-  "Clear Recording Annotations": "녹화 주석 지우기"
+  "Clear Recording Annotations": "녹화 주석 지우기",
+  "Open Source Licenses": "오픈 소스 라이선스",
+  "Project license": "프로젝트 라이선스",
+  "All rights reserved": "모든 권리 보유",
+  "please-guide-me's own code, branding, and documentation are currently proprietary. All rights are reserved, and no open-source license is granted for these parts yet.": "please-guide-me의 자체 코드, 브랜드 및 문서는 현재 독점 소프트웨어이며 모든 권리가 보유됩니다. 이러한 부분에는 아직 오픈 소스 라이선스가 부여되지 않았습니다.",
+  "Upstream and bundled components": "업스트림 및 번들 구성 요소",
+  "Third-party and upstream components remain under their own licenses; the terms below do not change them.": "업스트림 및 타사 구성 요소는 아래의 각 라이선스를 계속 따릅니다. 이 고지는 해당 조건을 변경하지 않습니다.",
+  "View license text": "라이선스 전문 보기",
+  "Third-party dependencies": "타사 종속성",
+  "JavaScript": "JavaScript",
+  "Rust": "Rust"
 }

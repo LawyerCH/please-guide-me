@@ -137,14 +137,14 @@ pub async fn install_app_update(
     Ok(())
 }
 
-const RELEASE_PAGE: &str = "https://github.com/your-github-owner/please-guide-me/releases/latest";
+const RELEASE_PAGE: &str = "https://github.com/LawyerCH/please-guide-me/releases/latest";
 
 #[tauri::command]
 pub fn open_project_page(window: tauri::WebviewWindow) -> Result<(), String> {
     if window.label() != "library" {
         return Err("This command is unavailable from this window.".into());
     }
-    open_external_url("https://github.com/your-github-owner/please-guide-me").map_err(|error| {
+    open_external_url("https://github.com/LawyerCH/please-guide-me").map_err(|error| {
         log::warn!("Could not open project page: {error}");
         "Couldn't open the project page.".into()
     })

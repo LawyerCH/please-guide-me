@@ -936,5 +936,15 @@
   "Strokes are recorded. Clearing only affects future frames.": "笔迹会录进视频，清屏只影响接下来的画面。",
   "Recording annotations unavailable": "暂时无法在录屏时标注",
   "Draw Once": "画一笔",
-  "Clear Recording Annotations": "清除录屏标注"
+  "Clear Recording Annotations": "清除录屏标注",
+  "Open Source Licenses": "开源许可",
+  "Project license": "项目许可",
+  "All rights reserved": "保留所有权利",
+  "please-guide-me's own code, branding, and documentation are currently proprietary. All rights are reserved, and no open-source license is granted for these parts yet.": "please-guide-me 的自有代码、品牌与文档目前为专有内容，保留所有权利；这些部分尚未授予开源许可。",
+  "Upstream and bundled components": "上游与内置组件",
+  "Third-party and upstream components remain under their own licenses; the terms below do not change them.": "第三方与上游组件继续遵循下方各自的许可，本说明不改变其条款。",
+  "View license text": "查看许可全文",
+  "Third-party dependencies": "第三方依赖",
+  "JavaScript": "JavaScript",
+  "Rust": "Rust"
 }

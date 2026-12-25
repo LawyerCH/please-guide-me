@@ -7,9 +7,9 @@
 ## 原则
 
 - 验证方式以本页与仓库脚本为准；项目没写的不要自己发明重型流程，也不要漏跑已知门禁。
-- 先快后全：迭代时跑对应 `--quick` 子集，交付前跑 `node scripts/check.mjs` 与全量 `./scripts/check.sh`。
+- 先快后全：迭代时跑 `node scripts/check.mjs --fast` 或对应 `./scripts/check.sh --quick` 子集，交付前跑全量 `node scripts/check.mjs` 与全量 `./scripts/check.sh`。
 - 没跑、跑不了、只做了静态检查，都在回复里说明「未验证」；不要用猜测或模拟输出冒充通过。
-- 不为了通过检查而放宽断言、删测试或加 `|| true`；规则/机制脚本本身也是代码，改它同样要跑检查。
+- 不为了通过检查而放宽断言、删测试或加 `|| true`；规则/机制脚本本身也是代码，改它同样要跑 `pnpm test:agent-gates` 与检查。
 
 ## 门禁入口
 
@@ -19,10 +19,18 @@
 | --- | --- | --- |
 | stub 与入口指针 | `node scripts/sync-agent-entry.mjs --check` | `.agents/skills`、`.agents/rules`、`AGENTS.md`/`CLAUDE.md`/`.trae/rules/agents.md` 与客户端 stub 一致 |
 | 交接包体检 | `node scripts/handoff.mjs check` | 交接包结构/日期/路径（无交接包放行） |
-| 常驻红线与预算 | `python3 scripts/ci/check-repo-invariants.py` | `AGENTS.md` ≤4096 B、CSP/网络、敏感路径、文档链接、i18n、Rust/脚本禁区 |
+| 常驻红线与预算 | `node scripts/agents/check-repo-invariants.mjs`（包装 `python3 scripts/ci/check-repo-invariants.py`） | `AGENTS.md` ≤4096 B、CSP/网络、敏感路径、文档链接、i18n、Rust/脚本禁区 |
 | 规则机制自检 | `node scripts/agents/check-agent-mechanism.mjs` | `[机检 A1]`–`[机检 A6]`：预算、规则/技能实体、交接模板、门禁登记、文档地图、机检编号真实存在 |
 | guide 领域边界 | `node scripts/qa/check-guide-boundaries.mjs` | `[机检 G1]`–`[机检 G5]`：适配器/知识库结构、权限隔离、数据驱动、命令前缀注册、前端自包含 |
-| 项目全量检查 | `node scripts/agents/check-project.mjs` → `./scripts/check.sh` | 前端构建与 release-tools、CI 不变量、Rust check/test、diff 检查 |
+| 项目全量检查（`fullOnly`） | `node scripts/agents/check-project.mjs` → `./scripts/check.sh` | 前端构建与 release-tools、CI 不变量、Rust check/test、diff 检查 |
+
+## 快速门禁、超时与门禁测试
+
+- 迭代/CI：`node scripts/check.mjs --fast`（`pnpm check:fast`）跳过标记 `fullOnly: true` 的项目全量检查；交付前必须跑全量 `node scripts/check.mjs`（`pnpm check`）。
+- 门禁脚本自身改动：`pnpm test:agent-gates`（`node --test scripts/agents/agent-gates.test.mjs`），覆盖机制自检、guide 边界、stub 同步、交接包和超时提示；CI `fast-checks` 会跑 `node scripts/check.mjs --fast` 与 `pnpm test:agent-gates`。
+- 超时：`node scripts/check.mjs` 默认单道门禁 1200000ms，可用 `AGENTS_GATE_TIMEOUT_MS` 调整，单道可在 `.agents/kit.json` 用 `timeoutMs` 覆盖；`scripts/agents/check-project.mjs` 默认 900000ms，可用 `AGENTS_PROJECT_TIMEOUT_MS` 调整。
+- 超时会报门禁名、时限与已运行毫秒数；冷编译超时先调大环境变量再重试，不要跳过全量门禁或删测试。
+- `node scripts/check.mjs --help` 查看参数与环境变量；未知参数退出码为 2。
 
 ## `./scripts/check.sh` 子集
 
@@ -37,13 +45,14 @@
 
 - 快速类型检查：`pnpm exec tsc --noEmit`。
 - 只跑 guide 边界：`node scripts/qa/check-guide-boundaries.mjs`；只跑 Rust guide 测试：`cargo test --manifest-path src-tauri/Cargo.toml guide`。
+- 规则/门禁脚本单测：`pnpm test:agent-gates`；写规则后同步客户端 stub：`pnpm agents:sync`。
 - 平台脚本相关：`pnpm test:dev-signing`、`pnpm test:shortcuts-native`（按改动范围选择）。
 - Rust 改动条件允许时也跑 `cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings`（CONTRIBUTING 要求；本机缺少组件时如实说明）。
 - 原生 macOS 权限/签名只能由 `./scripts/install-app.sh` + 稳定签名身份验证，不能由 CI/Xvfb/浏览器替代。
 
 ## 按改动类型选择
 
-- 只改 `.agents/`、`AGENTS.md`、文档：`node scripts/sync-agent-entry.mjs --write` → `node scripts/check.mjs`（含全量项目检查与文档链接检查）。
+- 只改 `.agents/`、`AGENTS.md`、文档：`node scripts/sync-agent-entry.mjs --write` → `node scripts/check.mjs --fast`（迭代）→ 交付前 `node scripts/check.mjs`；改门禁/sync/handoff 脚本另跑 `pnpm test:agent-gates`。
 - 改前端 UI/交互：`pnpm exec tsc --noEmit`、`./scripts/check.sh --quick frontend`；按 `.agents/rules/frontend-design.md` 检查 token/按钮态/i18n；需要时人工视觉确认。
 - 改 Rust：`./scripts/check.sh --quick rust`；加/改适配器数据与 guide 边界：`node scripts/qa/check-guide-boundaries.mjs` + `./scripts/check.sh --quick rust`。
 - 改权限/签名/发布脚本：`./scripts/repository-hygiene.test.mjs` 相关测试（经 `pnpm test:release-tools`）与 `./scripts/check.sh`；涉及真实 macOS 权限时用 `install-app.sh` 验证并记录结果。

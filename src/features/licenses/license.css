@@ -1,0 +1,261 @@
+.license-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 680px);
+  overflow: hidden;
+  padding: 0;
+}
+
+.license-dialog:focus {
+  outline: none;
+}
+
+.license-dialog:focus-visible {
+  outline: 3px solid var(--kiri-accent-alpha-32);
+  outline-offset: 2px;
+}
+
+.license-dialog__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid var(--kiri-surface-border);
+  flex: 0 0 auto;
+}
+
+.license-dialog__eyebrow {
+  margin: 0 0 4px;
+  color: var(--kiri-secondary-label);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.license-dialog h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.kiri-license-dialog__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 1px solid var(--kiri-surface-border);
+  border-radius: var(--kiri-radius-control);
+  background: var(--kiri-card);
+  color: var(--kiri-secondary-label);
+  cursor: pointer;
+}
+
+.kiri-license-dialog__close:hover {
+  background: var(--kiri-group-fill);
+  color: var(--kiri-label);
+}
+
+.kiri-license-dialog__close:focus-visible {
+  outline: 3px solid var(--kiri-accent-alpha-32);
+  outline-offset: 2px;
+}
+
+.license-dialog__body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.license-section h3 {
+  margin: 0 0 10px;
+  color: var(--kiri-label);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.license-section__note {
+  margin: 0 0 10px;
+  color: var(--kiri-secondary-label);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.license-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.license-card {
+  padding: 13px 14px;
+  border: 1px solid var(--kiri-surface-border);
+  border-radius: var(--kiri-radius-control);
+  background: var(--kiri-card);
+}
+
+.license-card--project {
+  background: var(--kiri-group-fill);
+}
+
+.license-card p {
+  margin: 9px 0 0;
+  color: var(--kiri-secondary-label);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.license-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.license-card__head h4 {
+  margin: 0;
+  color: var(--kiri-label);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.license-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--kiri-secondary-label);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.license-card__meta code {
+  font-family: var(--kiri-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+
+.license-pill {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid var(--kiri-surface-border);
+  border-radius: 999px;
+  color: var(--kiri-label);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.license-pill--project {
+  border-color: var(--kiri-accent-alpha-32);
+  color: var(--kiri-coral);
+}
+
+.license-pill--muted {
+  color: var(--kiri-secondary-label);
+  font-weight: 500;
+  white-space: normal;
+  text-align: right;
+}
+
+.license-text {
+  margin-top: 10px;
+}
+
+.license-text summary {
+  color: var(--kiri-label);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.license-text pre {
+  max-height: 240px;
+  margin: 8px 0 0;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid var(--kiri-surface-border);
+  border-radius: var(--kiri-radius-control);
+  background: var(--kiri-group-fill);
+  color: var(--kiri-secondary-label);
+  font: 11px/1.55 var(--kiri-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.license-deps {
+  padding: 10px 12px;
+  border: 1px solid var(--kiri-surface-border);
+  border-radius: var(--kiri-radius-control);
+  background: var(--kiri-card);
+}
+
+.license-deps summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--kiri-label);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.license-deps__count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--kiri-group-fill);
+  color: var(--kiri-secondary-label);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.license-deps__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.license-deps__list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--kiri-surface-border);
+}
+
+.license-deps__name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--kiri-secondary-label);
+  overflow-wrap: anywhere;
+}
+
+.license-deps__name strong {
+  color: var(--kiri-label);
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .license-dialog__header {
+    padding: 16px 16px 12px;
+  }
+
+  .license-dialog__body {
+    padding: 14px 16px 18px;
+  }
+}

@@ -20,7 +20,7 @@ pub fn client_builder() -> reqwest::ClientBuilder {
         .connect_timeout(std::time::Duration::from_secs(15))
         .read_timeout(std::time::Duration::from_secs(60))
         .retry(reqwest::retry::never())
-        .user_agent("Kiri-Updater")
+        .user_agent("please-guide-me-Updater")
 }
 
 #[derive(Serialize)]

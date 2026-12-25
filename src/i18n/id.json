@@ -936,5 +936,15 @@
   "Strokes are recorded. Clearing only affects future frames.": "Goresan ikut direkam. Menghapusnya tidak mengubah bagian yang sudah direkam.",
   "Recording annotations unavailable": "Anotasi saat merekam tidak tersedia",
   "Draw Once": "Gambar sekali",
-  "Clear Recording Annotations": "Hapus anotasi rekaman"
+  "Clear Recording Annotations": "Hapus anotasi rekaman",
+  "Open Source Licenses": "Lisensi Sumber Terbuka",
+  "Project license": "Lisensi Proyek",
+  "All rights reserved": "Hak cipta dilindungi",
+  "please-guide-me's own code, branding, and documentation are currently proprietary. All rights are reserved, and no open-source license is granted for these parts yet.": "Kode, merek, dan dokumentasi milik please-guide-me saat ini bersifat kepemilikan. Semua hak dilindungi; belum ada lisensi sumber terbuka yang diberikan untuk bagian ini.",
+  "Upstream and bundled components": "Komponen hulu dan bawaan",
+  "Third-party and upstream components remain under their own licenses; the terms below do not change them.": "Komponen hulu dan pihak ketiga tetap berada di bawah lisensinya masing-masing di bawah ini; ketentuan ini tidak mengubahnya.",
+  "View license text": "Lihat teks lisensi",
+  "Third-party dependencies": "Dependensi pihak ketiga",
+  "JavaScript": "JavaScript",
+  "Rust": "Rust"
 }

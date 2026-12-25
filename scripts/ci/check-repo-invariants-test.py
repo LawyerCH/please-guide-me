@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT_PATH = Path(__file__).resolve().with_name("check-repo-invariants.py")
+REPO_ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("check_repo_invariants", SCRIPT_PATH)
 MOD = importlib.util.module_from_spec(SPEC)
 assert SPEC and SPEC.loader
@@ -17,7 +18,10 @@ SPEC.loader.exec_module(MOD)
 
 
 def build_valid_repo(root: Path) -> None:
-    (root / "package.json").write_text(json.dumps({"name": "kiri", "version": "1.7.1"}), encoding="utf-8")
+    (root / "package.json").write_text(
+        json.dumps({"name": "kiri", "version": "1.7.1", "license": "UNLICENSED"}),
+        encoding="utf-8",
+    )
     (root / "src-tauri").mkdir(parents=True)
     (root / "src-tauri/tauri.conf.json").write_text(
         json.dumps({
@@ -49,6 +53,39 @@ def build_valid_repo(root: Path) -> None:
     for stem in ("usage", "video-editing"):
         for suffix in MOD.EXPECTED_USER_DOC_LOCALES:
             (root / f"docs/{stem}{suffix}.md").write_text("# Guide\n", encoding="utf-8")
+
+    (root / "LICENSES").mkdir(parents=True)
+    for name in ("KIRI-MIT.txt", "Apache-2.0.txt"):
+        shutil.copy2(REPO_ROOT / "LICENSES" / name, root / "LICENSES" / name)
+    (root / "LICENSES/README.md").write_text("# License texts\n", encoding="utf-8")
+    (root / "LICENSE").write_text(
+        f"Please Guide Me is source-available under {MOD.PROJECT_LICENSE_ID}.\n"
+        "Upstream Kiri and third-party components keep their own licenses.\n",
+        encoding="utf-8",
+    )
+    (root / "NOTICE").write_text("Please Guide Me notices\nKiri (MIT) and OCR runtime (Apache-2.0).\n", encoding="utf-8")
+    (root / "THIRD_PARTY_NOTICES.md").write_text(
+        "# Third-Party Notices for Please Guide Me\n\n## Kiri\n\nMIT\n", encoding="utf-8"
+    )
+    (root / "docs/licenses.md").write_text(
+        f"# Licenses\n\nProduct license: `{MOD.PROJECT_LICENSE_ID}`.\n", encoding="utf-8"
+    )
+    licenses_src = root / "src/features/licenses"
+    licenses_src.mkdir(parents=True)
+    (licenses_src / "LicenseDialog.tsx").write_text(
+        'import data from "./licenses.generated.json";\nexport const x = data;\n', encoding="utf-8"
+    )
+    (licenses_src / "licenses.generated.json").write_text(
+        json.dumps({
+            "formatVersion": 1,
+            "project": {"name": "please-guide-me", "license": MOD.PROJECT_LICENSE_ID},
+            "upstream": [
+                {"id": "upstream-kiri", "name": "Kiri", "license": "MIT"},
+                {"id": "ocr-runtime", "name": "OCR runtime", "license": "Apache-2.0"},
+            ],
+        }),
+        encoding="utf-8",
+    )
     (root / "AGENTS.md").write_text("# AGENTS.md\nMinimal.\n", encoding="utf-8")
 
 
@@ -111,6 +148,50 @@ class RepoInvariantsMutationTest(unittest.TestCase):
         self.assertEqual(MOD.check_repo(self.tmp, enforce_budget=False), [])
         errors = MOD.check_repo(self.tmp)
         self.assertTrue(any("exceeding the" in e for e in errors), errors)
+
+    def test_rejects_missing_license_artifact(self) -> None:
+        (self.tmp / "LICENSES/README.md").unlink()
+        errors = MOD.check_repo(self.tmp)
+        self.assertTrue(any("missing required license/compliance artifact: LICENSES/README.md" in e for e in errors), errors)
+
+    def test_rejects_permissive_root_license_or_package_license(self) -> None:
+        (self.tmp / "LICENSE").write_text(
+            "MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\n",
+            encoding="utf-8",
+        )
+        pkg = json.loads((self.tmp / "package.json").read_text(encoding="utf-8"))
+        pkg["license"] = "MIT"
+        (self.tmp / "package.json").write_text(json.dumps(pkg), encoding="utf-8")
+        errors = MOD.check_repo(self.tmp)
+        self.assertTrue(any("contradict the product's reserved-rights license" in e for e in errors), errors)
+        self.assertTrue(any("license must stay UNLICENSED" in e for e in errors), errors)
+        self.assertTrue(any("must declare the product license" in e for e in errors), errors)
+
+    def test_rejects_edited_upstream_license_text(self) -> None:
+        target = self.tmp / "LICENSES/KIRI-MIT.txt"
+        target.write_text(target.read_text(encoding="utf-8") + "extra clause\n", encoding="utf-8")
+        errors = MOD.check_repo(self.tmp)
+        self.assertTrue(any("upstream license text changed without updating compliance records: LICENSES/KIRI-MIT.txt" in e for e in errors), errors)
+
+    def test_rejects_merged_upstream_attribution_or_unwired_viewer(self) -> None:
+        data = json.loads(
+            (self.tmp / "src/features/licenses/licenses.generated.json").read_text(encoding="utf-8")
+        )
+        data["project"]["license"] = "MIT"
+        data["upstream"] = [{"id": "upstream-kiri", "license": "MIT"}]
+        (self.tmp / "src/features/licenses/licenses.generated.json").write_text(json.dumps(data), encoding="utf-8")
+        (self.tmp / "src/features/licenses/LicenseDialog.tsx").write_text(
+            "export const LicenseDialog = () => null;\n", encoding="utf-8"
+        )
+        errors = MOD.check_repo(self.tmp)
+        self.assertTrue(any("formatVersion 1 and the product license declaration" in e for e in errors), errors)
+        self.assertTrue(any("keep upstream Kiri MIT and OCR runtime Apache-2.0 attribution separate" in e for e in errors), errors)
+        self.assertTrue(any("LicenseDialog must render the generated license data" in e for e in errors), errors)
+
+    def test_rejects_missing_license_layering_doc(self) -> None:
+        (self.tmp / "docs/licenses.md").write_text("# Licenses\n\nAll MIT.\n", encoding="utf-8")
+        errors = MOD.check_repo(self.tmp)
+        self.assertTrue(any("docs/licenses.md must document the product license identifier and layering" in e for e in errors), errors)
 
     def test_rejects_pruned_agent_prose_reintroduction(self) -> None:
         for rel in ("docs/adr/0001-test.md", "docs/qa/note.md", "docs/architecture.md", "docs/roadmap.md"):

@@ -936,5 +936,15 @@
   "Strokes are recorded. Clearing only affects future frames.": "Striche werden aufgezeichnet. Gelöschte Striche bleiben in früheren Bildern sichtbar.",
   "Recording annotations unavailable": "Markierungen bei der Aufnahme nicht verfügbar",
   "Draw Once": "Einmal zeichnen",
-  "Clear Recording Annotations": "Aufnahmemarkierungen löschen"
+  "Clear Recording Annotations": "Aufnahmemarkierungen löschen",
+  "Open Source Licenses": "Open-Source-Lizenzen",
+  "Project license": "Projektlizenz",
+  "All rights reserved": "Alle Rechte vorbehalten",
+  "please-guide-me's own code, branding, and documentation are currently proprietary. All rights are reserved, and no open-source license is granted for these parts yet.": "Eigener Code, Marke und Dokumentation von please-guide-me sind derzeit proprietär. Alle Rechte vorbehalten; für diese Teile wird noch keine Open-Source-Lizenz gewährt.",
+  "Upstream and bundled components": "Upstream- und gebündelte Komponenten",
+  "Third-party and upstream components remain under their own licenses; the terms below do not change them.": "Upstream- und Drittkomponenten unterliegen weiterhin ihren eigenen Lizenzen; die folgenden Bedingungen werden dadurch nicht geändert.",
+  "View license text": "Lizenztext anzeigen",
+  "Third-party dependencies": "Abhängigkeiten von Drittanbietern",
+  "JavaScript": "JavaScript",
+  "Rust": "Rust"
 }

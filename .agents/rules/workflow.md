@@ -7,10 +7,10 @@
 ## 开工
 
 1. 先读 `AGENTS.md`，再按文档地图读本任务对应的 `.agents/rules/` 与 `.agents/skills/`；不要一次把全部文档灌进上下文。
-2. 接手已有交接包：`node scripts/handoff.mjs start`。新任务要留交接包：`node scripts/handoff.mjs new --title "主题"`，按 `.agents/handoff/TEMPLATE.md` 七段填写。
+2. 接手已有交接包：`node scripts/handoff.mjs start`。复杂或跨会话任务建议留交接包：`node scripts/handoff.mjs new --title "主题"`，按 `.agents/handoff/TEMPLATE.md` 七段填写；小任务可跳过。
 3. 看 `git status --short` 与当前分支；工作区已有改动先弄清楚归属，不覆盖、不清理、不随意 `git restore`。
 4. 一次只做一个目标；范围外问题只报告，不顺手改。需求不清先问 1–3 个关键问题；能合理假设就先做并在回复里说明假设。
-5. 改动前先判断归属：产品核心 / guide 功能域 / 平台适配 / 文档与机制；按对应规则开工。
+5. 改动前先判断归属：产品核心 / guide 功能域 / 平台适配 / 文档与机制；按对应规则开工。新功能默认放 `src/features/<域>/`（后端 `src-tauri/src/<域>/`，并在 `capabilities/` 独立授权）；旧模块只在修改现有功能时跟随现状，不顺手搬家。
 
 ## 改动中
 
@@ -32,8 +32,8 @@
 ## 收尾
 
 1. 改过 `.agents/`：跑 `node scripts/sync-agent-entry.mjs --write`，确认客户端 stub 更新。
-2. 跑 `node scripts/check.mjs`（全部已登记门禁：stub、交接、红线预算、机制、guide 边界、项目全量）。
-3. 迭代时可先跑 `./scripts/check.sh --quick frontend|rust|ci`；交付前必须全量 `./scripts/check.sh` 通过，并跑 `git diff --check`。
+2. 跑 `node scripts/check.mjs`（全部已登记门禁：stub、交接、红线预算、机制、guide 边界、项目全量）；迭代可先跑 `node scripts/check.mjs --fast`（跳过 `fullOnly` 项目全量检查）或 `./scripts/check.sh --quick frontend|rust|ci`；改门禁/同步/交接脚本再跑 `pnpm test:agent-gates`。
+3. 交付前必须全量 `node scripts/check.mjs`（或等效全量 `./scripts/check.sh`）通过，并跑 `git diff --check`。
 4. 有交接包时更新 `.agents/handoff/CURRENT.md` 的「现在在哪 / 已验证 / 下一步」，或完成后 `node scripts/handoff.mjs done` 归档；确保 `node scripts/handoff.mjs check` 通过。
 5. 回复用中文、结论先行：改了哪些文件、怎么验证、哪些没验证、下一步；不谎报未执行的检查。
 

@@ -2179,7 +2179,7 @@ pub(crate) fn start_capture_with_mode(
     let hidden_windows = if initial_mode == crate::state::CaptureMode::Guide {
         hide_guide_capture_windows(&app)?
     } else {
-        hide_library_windows(&app)?
+        hide_capture_chrome_windows(&app)?
     };
 
     // Windows acknowledges the hide and flushes DWM instead of guessing how
@@ -2329,7 +2329,7 @@ fn linux_capture_preflight(app: &AppHandle) -> Result<LinuxCapturePrep, String> 
         .map(|(pid, name)| (Some(pid), name))
         .unwrap_or((None, None));
     let was_kiri_frontmost = pid == Some(std::process::id());
-    let hidden_windows = hide_library_windows(app)?;
+    let hidden_windows = hide_capture_chrome_windows(app)?;
     Ok(LinuxCapturePrep {
         pid,
         name,
@@ -2511,6 +2511,32 @@ fn finish_frozen_capture(
     log::info!("start_capture: overlay window ready ({overlay_label})");
 
     Ok(context)
+}
+
+/// Hide every please-guide-me surface that must stay out of a screenshot,
+/// recording, or OCR capture. The Guide ball floats above other apps, so a
+/// plain screenshot that leaves it on screen would bake it into the frozen
+/// frame. Guide mode keeps its own lighter path because its card is already
+/// hidden before the freeze and is replaced by the new result.
+fn hide_capture_chrome_windows(app: &AppHandle) -> Result<Vec<String>, String> {
+    let mut hidden = hide_library_windows(app)?;
+    let card_was_visible = app
+        .get_webview_window("guide-card")
+        .is_some_and(|card| card.is_visible().unwrap_or(false));
+    if card_was_visible {
+        crate::guide::hide_card_for_capture(app);
+        hidden.push("guide-card".to_string());
+    }
+    match hide_guide_capture_windows(app) {
+        Ok(guide_hidden) => {
+            hidden.extend(guide_hidden);
+            Ok(hidden)
+        }
+        Err(error) => {
+            restore_capture_origin(app, &hidden, false, None);
+            Err(error)
+        }
+    }
 }
 
 fn hide_guide_capture_windows(app: &AppHandle) -> Result<Vec<String>, String> {

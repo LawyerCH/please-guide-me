@@ -936,5 +936,15 @@
   "Strokes are recorded. Clearing only affects future frames.": "Nét vẽ sẽ được ghi hình. Thao tác xóa không ảnh hưởng đến các khung hình đã ghi.",
   "Recording annotations unavailable": "Không thể chú thích khi ghi hình",
   "Draw Once": "Vẽ một nét",
-  "Clear Recording Annotations": "Xóa chú thích khi ghi hình"
+  "Clear Recording Annotations": "Xóa chú thích khi ghi hình",
+  "Open Source Licenses": "Giấy phép mã nguồn mở",
+  "Project license": "Giấy phép dự án",
+  "All rights reserved": "Bảo lưu mọi quyền",
+  "please-guide-me's own code, branding, and documentation are currently proprietary. All rights are reserved, and no open-source license is granted for these parts yet.": "Mã nguồn, thương hiệu và tài liệu riêng của please-guide-me hiện là độc quyền. Bảo lưu mọi quyền; chưa có giấy phép mã nguồn mở nào được cấp cho các phần này.",
+  "Upstream and bundled components": "Thành phần thượng nguồn và đi kèm",
+  "Third-party and upstream components remain under their own licenses; the terms below do not change them.": "Các thành phần thượng nguồn và bên thứ ba vẫn theo giấy phép riêng của chúng dưới đây; các điều khoản này không thay đổi chúng.",
+  "View license text": "Xem toàn văn giấy phép",
+  "Third-party dependencies": "Phụ thuộc bên thứ ba",
+  "JavaScript": "JavaScript",
+  "Rust": "Rust"
 }

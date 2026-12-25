@@ -8,7 +8,7 @@ use std::process::Child;
 use std::sync::{Arc, Mutex};
 
 use tauri::{
-    menu::{Menu, MenuItem},
+    menu::{Menu, MenuItem, PredefinedMenuItem},
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, State, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder,
 };
@@ -38,7 +38,11 @@ const CARD_WIDTH: f64 = 388.0;
 const CARD_HEIGHT: f64 = 560.0;
 const BALL_SIZE: f64 = 80.0;
 const HIT_PADDING: f64 = 6.0;
+const BALL_MENU_ARM_GUIDE: &str = "guide-ball-arm-guide";
 const BALL_MENU_CANCEL_ARMED: &str = "guide-ball-cancel-armed";
+const BALL_MENU_CAPTURE_SCREENSHOT: &str = "guide-ball-capture-screenshot";
+const BALL_MENU_CAPTURE_OCR: &str = "guide-ball-capture-ocr";
+const BALL_MENU_CAPTURE_RECORD: &str = "guide-ball-capture-record";
 const BALL_MENU_OPEN_LIBRARY: &str = "guide-ball-open-library";
 const BALL_MENU_HIDE_BALL: &str = "guide-ball-hide";
 
@@ -68,7 +72,7 @@ fn emit_armed(app: &AppHandle, armed: bool) {
     let _ = app.emit_to("guide-ball", "guide-armed", armed);
 }
 
-fn hide_card_for_capture(app: &AppHandle) {
+pub(crate) fn hide_card_for_capture(app: &AppHandle) {
     stop_speech_internal(&app.state::<GuideState>());
     if let Some(card) = app.get_webview_window("guide-card") {
         let _ = card.hide();

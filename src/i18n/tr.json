@@ -936,5 +936,15 @@
   "Strokes are recorded. Clearing only affects future frames.": "Çizgiler kaydedilir. Silme işlemi önceki kareleri etkilemez.",
   "Recording annotations unavailable": "Kayıt sırasında işaretleme kullanılamıyor",
   "Draw Once": "Bir kez çiz",
-  "Clear Recording Annotations": "Kayıt işaretlerini temizle"
+  "Clear Recording Annotations": "Kayıt işaretlerini temizle",
+  "Open Source Licenses": "Açık Kaynak Lisansları",
+  "Project license": "Proje lisansı",
+  "All rights reserved": "Tüm hakları saklıdır",
+  "please-guide-me's own code, branding, and documentation are currently proprietary. All rights are reserved, and no open-source license is granted for these parts yet.": "please-guide-me'ye ait kod, marka ve belgeler şu anda tescillidir. Tüm hakları saklıdır; bu bölümler için henüz açık kaynak lisansı verilmemiştir.",
+  "Upstream and bundled components": "Üst kaynak ve paketlenmiş bileşenler",
+  "Third-party and upstream components remain under their own licenses; the terms below do not change them.": "Üst kaynak ve üçüncü taraf bileşenleri aşağıdaki kendi lisansları altındadır; bu ifadeler bunları değiştirmez.",
+  "View license text": "Lisans metnini görüntüle",
+  "Third-party dependencies": "Üçüncü taraf bağımlılıkları",
+  "JavaScript": "JavaScript",
+  "Rust": "Rust"
 }

@@ -25,7 +25,7 @@ Install Xcode Command Line Tools on macOS, MSVC C++ build tools on Windows,
 or the [Ubuntu dependencies](docs/linux.md#build-from-source) on Linux.
 
 ```bash
-git clone https://github.com/your-github-owner/please-guide-me.git
+git clone https://github.com/LawyerCH/please-guide-me.git
 cd please-guide-me
 pnpm install --frozen-lockfile
 pnpm tauri dev
@@ -45,6 +45,9 @@ Before submitting changes:
 
 ```bash
 pnpm install --frozen-lockfile
+pnpm check:fast
+pnpm test:agent-gates
+pnpm licenses:verify
 node scripts/check.mjs
 ./scripts/check.sh
 pnpm test:release-tools
@@ -54,8 +57,19 @@ cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D w
 git diff --check
 ```
 
-Iterating on one layer? Use `./scripts/check.sh --quick frontend|rust|ci`; the
-full `./scripts/check.sh` runs from `node scripts/check.mjs`. Details are in
+If you change `package.json`, `pnpm-lock.yaml`, `src-tauri/Cargo.toml`,
+`src-tauri/Cargo.lock`, `LICENSE`, `NOTICE`, `LICENSES/`, or
+`src-tauri/ocr/{LICENSE,NOTICE.txt}`, regenerate and verify the notices:
+
+```bash
+pnpm licenses:generate
+pnpm licenses:verify
+```
+
+Iterating on one layer? Use `pnpm check:fast` (skips the full
+`scripts/check.sh` gate) or `./scripts/check.sh --quick frontend|rust|ci`; the
+full `./scripts/check.sh` runs from `node scripts/check.mjs`. Gate timeouts can
+be raised with `AGENTS_GATE_TIMEOUT_MS` / `AGENTS_PROJECT_TIMEOUT_MS`. Details are in
 `.agents/rules/verification.md`.
 
 `src-tauri` is the only Rust workspace. Do not add a parallel root Cargo
@@ -79,3 +93,20 @@ permissions or use the user's capture library as test data.
 
 Use Issues for bugs and feature discussion. Do not include private captures,
 credentials, or personal paths in reports.
+
+## Licensing of contributions
+
+please-guide-me's own code, branding, and documentation are currently
+proprietary and all rights are reserved (see [`LICENSE`](LICENSE)). Upstream Kiri
+material remains under MIT (`LICENSES/KIRI-MIT.txt`), and bundled or third-party
+components keep their own licenses (see [`NOTICE`](NOTICE),
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), and
+[`docs/licenses.md`](docs/licenses.md)).
+
+By opening a pull request, you confirm that you are authorized to submit the
+contribution and that it can be distributed as part of this repository under
+its current licensing policy. Do not copy in code, assets, or dependencies
+whose license is incompatible with distribution here, and preserve all
+upstream copyright and license notices. If you change dependencies or license
+files, run `pnpm licenses:generate` and `pnpm licenses:verify` as described
+above; do not hand-edit generated license notices.

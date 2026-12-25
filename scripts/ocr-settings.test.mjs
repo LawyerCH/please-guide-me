@@ -18,6 +18,7 @@ function settingsHarness(api, hasUpdate = false) {
       "./GifQualityRow": { GifQualityRow: "gif-quality-row" },
       "./StartupSettingsRow": { StartupSettingsRow: "startup-row" },
       "./SupportLinks": { SupportLinks: "support-links" },
+      "../features/licenses/LicenseDialog": { LicenseDialog: "license-dialog" },
       "./ReleaseNotes": { ReleaseNotes: "release-notes" },
       "./OcrSettingsSection": { OcrSettingsSection: "ocr-settings", ScreenshotOcrSetting: "screenshot-ocr-setting" },
       "./useDialogFocusTrap": { useDialogFocusTrap: () => ({ current: null }) },

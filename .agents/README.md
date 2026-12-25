@@ -29,7 +29,9 @@ node scripts/handoff.mjs new --title "主题"       # 新任务交接包
 node scripts/handoff.mjs check                    # 交接包体检（无交接包放行）
 node scripts/handoff.mjs done                     # 完成并归档当前交接包
 node scripts/sync-agent-entry.mjs --write         # 改完 .agents/ 后生成/覆盖客户端 stub
-node scripts/check.mjs                            # 跑 kit.json 登记的全部门禁
+node scripts/check.mjs --fast                     # 迭代快速门禁（跳过 fullOnly 项目全量检查）
+node scripts/check.mjs                            # 跑 kit.json 登记的全部门禁（含项目全量检查）
+pnpm test:agent-gates                             # 门禁/同步/交接脚本自身测试
 ./scripts/check.sh                                # 项目全量检查（check.mjs 也会调用）
 ./scripts/check.sh --quick frontend|rust|ci       # 分项快速循环
 ```
@@ -44,7 +46,7 @@ node scripts/check.mjs                            # 跑 kit.json 登记的全部
 
 ## 项目门禁
 
-`.agents/kit.json` 登记了 6 项：stub 与入口指针、交接包体检、常驻红线与预算（`check-repo-invariants.mjs` → `scripts/ci/check-repo-invariants.py`）、规则机制自检（`check-agent-mechanism.mjs`）、guide 领域边界（`check-guide-boundaries.mjs`）、项目全量检查（`check-project.mjs` → `scripts/check.sh`）。
+`.agents/kit.json` 登记了 6 项：stub 与入口指针、交接包体检、常驻红线与预算（`check-repo-invariants.mjs` → `scripts/ci/check-repo-invariants.py`）、规则机制自检（`check-agent-mechanism.mjs`）、guide 领域边界（`check-guide-boundaries.mjs`）、项目全量检查（`check-project.mjs` → `scripts/check.sh`，标记 `fullOnly: true`）。`node scripts/check.mjs --fast` 跳过 `fullOnly` 项；超时环境变量与门禁脚本单测见 `.agents/rules/verification.md`。
 
 ## 来源
 

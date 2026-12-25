@@ -35,6 +35,13 @@
 - Xvfb、浏览器模拟、Linux/Windows 测试不能替代原生 macOS 权限、Windows DPI、原生 Wayland 验收；回复里必须说明未做原生验证的部分。
 - 相关机检/测试：`scripts/repository-hygiene.test.mjs`（macOS 签名/发布脚本约束）、`scripts/ci/check-repo-invariants.py`（禁止 `tccutil reset`）。
 
+## 许可与合规标注
+
+- 自有代码/品牌/文档保持 [`LICENSE`](../../LICENSE) 的 `LicenseRef-PleaseGuideMe-Proprietary`；不要把它改成 MIT/Apache 等开源许可，也不要删掉 `NOTICE`、`LICENSES/` 与第三方依赖归属。
+- 上游 Kiri 的 MIT 文本（`LICENSES/KIRI-MIT.txt`）和 OCR 运行时 Apache-2.0 文本（`LICENSES/Apache-2.0.txt`）是法律原文，只读保留；不因项目改为闭源/专有而收回既有授权。
+- 依赖变更后用 `pnpm licenses:generate` 更新 `THIRD_PARTY_NOTICES.md` 与 `src/features/licenses/licenses.generated.json`，并提交生成物；不要手改生成文件或把许可界面写死。
+- 相关机检/测试：`pnpm licenses:verify`、`scripts/licenses.test.mjs`、`scripts/ci/check-repo-invariants.py` 的 `check_license_notices` 与其变异测试；规则与操作见 [`docs/licenses.md`](../../docs/licenses.md)。
+
 ## 发布说明与用户可见文案
 
 - 公开 release notes 必须英文在前、简体中文在后，标题为 `## English` / `## 中文`。

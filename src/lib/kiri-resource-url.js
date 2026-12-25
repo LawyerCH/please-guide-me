@@ -44,7 +44,7 @@ function checkedSegment(segment) {
     segment === ".." ||
     /[/\\?#]/.test(segment)
   ) {
-    throw new TypeError("Invalid Kiri resource URL segment.");
+    throw new TypeError("Invalid please-guide-me resource URL segment.");
   }
   return segment;
 }
@@ -56,7 +56,7 @@ function checkedSegment(segment) {
  */
 export function kiriResourceUrl(route, segments = [], query) {
   if (!ROUTES.has(route)) {
-    throw new TypeError("Unknown Kiri resource URL route.");
+    throw new TypeError("Unknown please-guide-me resource URL route.");
   }
   const joinedRoute = [route, ...segments.map(checkedSegment)].join("/");
   const encodedQuery = new URLSearchParams();

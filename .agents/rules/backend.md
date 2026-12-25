@@ -6,7 +6,8 @@
 
 ## 目录分层与归属
 
-- 产品核心：`src-tauri/src/lib.rs`（装配/托盘/单实例/启动）、`commands.rs`（捕获与窗口命令）、`state.rs`、`core/`、`capture/`、`ocr/`、`platform/`、`microphone/`、`updates/`、`portal_shortcuts/`。
+- 产品核心：`src-tauri/src/lib.rs`（装配/托盘/单实例/启动）、`commands.rs`（共享 DTO 与命令模块转发）、`commands/`（按领域拆分的 `library`、`media`、`capture`、`capture_confirm`、`capture_io`、`editor`、`recording`、`recording_control`、`recording_engine`、`recording_finalize`、`app` 与 `tests/<领域>`）、`state.rs`、`core/`、`capture/`、`ocr/`、`platform/`、`microphone/`、`updates/`、`portal_shortcuts/`。
+- 新命令按领域写入 `commands/<领域>.rs`，不堆回 `commands.rs`；跨模块 helper 用 `pub(crate)` 并由父模块转发。单文件硬上限 2000 行与 legacy 基线见 `.agents/rules/feature-modules.md`（`[机检 F5]`）。
 - guide 功能域：`src-tauri/src/guide/`（`mod.rs` 状态与命令、`window.rs` 窗口与菜单/位置、`knowledge.rs` 数据加载与匹配、`speech.rs` 朗读）；只把 `guide/` 内部实现放这里，不把适配器逻辑散回 `commands.rs` 或 `lib.rs`。
 - 依赖方向：入口/装配 → 功能域/核心服务 → 平台/基础设施；guide 可以调用 `commands` 暴露的捕获入口、`platform` 的窗口/前台应用工具与 `state::CaptureMode::Guide`，核心不要反向依赖 guide 的私有类型。
 - 共享工具（窗口显示/激活策略、屏幕坐标、前台应用、持久化）放 `platform/` 或对应核心模块；不要复制粘贴平台逻辑。

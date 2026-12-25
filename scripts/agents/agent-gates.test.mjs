@@ -53,6 +53,7 @@ test('check.mjs --fast 在真实仓库通过且跳过 fullOnly 项目全量检�
   assert.equal(r.status, 0, r.stdout + r.stderr)
   assert.match(r.stdout, /规则机制自检全部通过/)
   assert.match(r.stdout, /guide 领域边界门禁全部通过/)
+  assert.match(r.stdout, /功能模块边界门禁全部通过/)
   assert.doesNotMatch(r.stdout, /项目全量检查/)
   assert.match(r.stdout, /门禁全部通过/)
 })
@@ -179,6 +180,7 @@ test('guide 边界门禁：基准通过；缺失独立权限或写死平台名�
     'src/features/guide',
     'src/main.tsx',
     'scripts/qa/check-guide-boundaries.mjs',
+    'scripts/helpers/gate-runner.mjs',
   ]
   const dir = copyFixture(t, entries)
   const checker = 'scripts/qa/check-guide-boundaries.mjs'
@@ -199,6 +201,87 @@ test('guide 边界门禁：基准通过；缺失独立权限或写死平台名�
   r = run(checker, [], { cwd: dir })
   assert.equal(r.status, 1, r.stdout + r.stderr)
   assert.match(r.stderr, /\[G3\].*硬编码应用名/)
+})
+
+test('功能模块边界门禁：基准通过；命令前缀、权限隔离、前端跨域与后端预算异常会失败', (t) => {
+  const dir = copyFixture(t, ['scripts/qa/check-feature-boundaries.mjs', 'scripts/helpers/gate-runner.mjs'])
+  const checker = 'scripts/qa/check-feature-boundaries.mjs'
+  const kit = {
+    features: [
+      {
+        id: 'guide',
+        label: '引导',
+        backend: 'src-tauri/src/guide',
+        frontend: 'src/features/guide',
+        capability: 'src-tauri/capabilities/guide.json',
+        commandPrefix: 'guide_',
+        windows: ['guide-ball'],
+      },
+      { id: 'licenses', label: '许可', frontend: 'src/features/licenses', windows: [] },
+    ],
+    featureBoundaries: {
+      maxBackendLines: 2000,
+      sharedFrontendImport: '^src/(?:i18n(?:$|\\/)|components\\/|settings\\/useDialogFocusTrap(?:$|\\.))',
+      legacyBackendLineBaseline: { 'src-tauri/src/core/library.rs': 4932 },
+    },
+  }
+  write(dir, '.agents/kit.json', JSON.stringify(kit, null, 2))
+  write(dir, 'src-tauri/src/lib.rs', 'fn main() { generate_handler![guide::guide_ping]; }\n')
+  write(dir, 'src-tauri/src/guide/mod.rs', '#[tauri::command]\npub fn guide_ping() {}\n')
+  write(dir, 'src-tauri/capabilities/guide.json', JSON.stringify({ identifier: 'guide', windows: ['guide-ball'] }))
+  write(dir, 'src-tauri/capabilities/default.json', JSON.stringify({ identifier: 'default', windows: ['library'] }))
+  write(dir, 'src/features/guide/Ping.ts', 'import { invoke } from "@tauri-apps/api/core"\nimport "./Ping.css"\n')
+  write(
+    dir,
+    'src/features/licenses/License.tsx',
+    'import { t } from "../../i18n"\nimport { KiriIcon } from "../../components/KiriIcons"\nimport { useDialogFocusTrap } from "../../settings/useDialogFocusTrap"\n',
+  )
+
+  let r = run(checker, [], { cwd: dir })
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+  assert.match(r.stdout, /功能模块边界门禁全部通过/)
+
+  write(dir, 'src-tauri/capabilities/default.json', JSON.stringify({ identifier: 'default', windows: ['library', 'guide-ball'] }))
+  r = run(checker, [], { cwd: dir })
+  assert.equal(r.status, 1, r.stdout + r.stderr)
+  assert.match(r.stderr, /\[F3\].*guide-ball/)
+  write(dir, 'src-tauri/capabilities/default.json', JSON.stringify({ identifier: 'default', windows: ['library'] }))
+
+  write(dir, 'src-tauri/src/guide/mod.rs', '#[tauri::command]\npub fn other_ping() {}\n')
+  r = run(checker, [], { cwd: dir })
+  assert.equal(r.status, 1, r.stdout + r.stderr)
+  assert.match(r.stderr, /\[F2\].*other_ping/)
+  write(dir, 'src-tauri/src/guide/mod.rs', '#[tauri::command]\npub fn guide_ping() {}\n')
+
+  const pingPath = path.join(dir, 'src/features/guide/Ping.ts')
+  const originalPing = fs.readFileSync(pingPath, 'utf8')
+  fs.appendFileSync(pingPath, 'import "../licenses/License"\n')
+  r = run(checker, [], { cwd: dir })
+  assert.equal(r.status, 1, r.stdout + r.stderr)
+  assert.match(r.stderr, /\[F4\].*跨功能引用/)
+  fs.writeFileSync(pingPath, `${originalPing}fetch("/api")\n`)
+  r = run(checker, [], { cwd: dir })
+  assert.equal(r.status, 1, r.stdout + r.stderr)
+  assert.match(r.stderr, /\[F4\].*直接访问网络/)
+  fs.writeFileSync(pingPath, originalPing)
+
+  write(dir, 'src-tauri/src/oversized.rs', `${'// line\n'.repeat(2001)}`)
+  r = run(checker, [], { cwd: dir })
+  assert.equal(r.status, 1, r.stdout + r.stderr)
+  assert.match(r.stderr, /\[F5\].*超过 2000 行硬上限/)
+  fs.rmSync(path.join(dir, 'src-tauri/src/oversized.rs'))
+
+  write(dir, 'src-tauri/src/core/library.rs', `${'// legacy\n'.repeat(4933)}`)
+  r = run(checker, [], { cwd: dir })
+  assert.equal(r.status, 1, r.stdout + r.stderr)
+  assert.match(r.stderr, /\[F5\].*只减不增预算 4932 行/)
+
+  delete kit.featureBoundaries
+  write(dir, '.agents/kit.json', JSON.stringify(kit, null, 2))
+  write(dir, 'src-tauri/src/core/library.rs', '// legacy\n')
+  r = run(checker, [], { cwd: dir })
+  assert.equal(r.status, 1, r.stdout + r.stderr)
+  assert.match(r.stderr, /\[F1\].*缺少 featureBoundaries 配置/)
 })
 
 test('CI 快速检查已接入 --fast 与门禁脚本单测', () => {

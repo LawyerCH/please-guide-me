@@ -215,6 +215,54 @@ pub fn guide_show_ball(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Restore the floating ball after a screenshot/recording hides it for capture.
+/// The ball is normally shown natively without activation, so a plain Tauri
+/// `show()` can leave it off the current Space or without its transient policy.
+pub(crate) fn show_ball_for_restore(app: &AppHandle) {
+    if app.get_webview_window("guide-ball").is_none() {
+        if let Err(error) = create_ball_window(app) {
+            log::warn!("[guide] recreate ball after capture failed: {error}");
+        }
+        return;
+    }
+    if let Err(error) = place_ball(app) {
+        log::warn!("[guide] place ball after capture failed: {error}");
+    }
+    #[cfg(windows)]
+    if let Some(ball) = app.get_webview_window("guide-ball") {
+        match ball.show().and_then(|()| ball.is_visible()) {
+            Ok(true) => {}
+            Ok(false) => log::warn!("[guide] ball remained hidden after capture"),
+            Err(error) => log::warn!("[guide] ball restore failed after capture: {error}"),
+        }
+    }
+    #[cfg(not(windows))]
+    platform::show_window_without_activation(
+        app,
+        "guide-ball",
+        TransientWindowRole::CompletionFeedback,
+    );
+}
+
+/// Restore a result card that was visible before a screenshot/recording capture.
+pub(crate) fn show_card_for_restore(app: &AppHandle) {
+    #[cfg(windows)]
+    if let Some(card) = app.get_webview_window("guide-card") {
+        let _ = card.show().and_then(|()| card.is_visible());
+    }
+    #[cfg(not(windows))]
+    {
+        if app.get_webview_window("guide-card").is_none() {
+            return;
+        }
+        platform::show_window_without_activation(
+            app,
+            "guide-card",
+            TransientWindowRole::CompletionFeedback,
+        );
+    }
+}
+
 #[tauri::command]
 pub fn guide_hide_ball(app: AppHandle) -> Result<(), String> {
     let _ = set_armed(&app, false);

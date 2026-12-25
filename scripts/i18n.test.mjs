@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import { readCommandsSource } from "./helpers/rust-commands-source.mjs";
 import { createLibraryHarness, nodes, settleRequests, testAsset } from "./helpers/library-render-harness.mjs";
 
 const languages = ["en", "zh-Hans", "zh-Hant", "ja", "de", "ko", "fr", "ru",
@@ -260,7 +262,7 @@ test("native Portal labels match each complete UI dictionary without embedding t
   assert.match(portal, /preferred_language/);
   assert.match(portal, /shortcut_descriptions\(language\)/);
   assert.doesNotMatch(portal, /include_str!.*i18n/);
-  const commands = readFileSync(new URL("../src-tauri/src/commands.rs", import.meta.url), "utf8");
+  const commands = readCommandsSource(fileURLToPath(new URL("../src-tauri/src", import.meta.url)));
   const dialog = commands.slice(commands.indexOf("pub async fn save_file_dialog"), commands.indexOf("pub async fn save_file_dialog") + 1600);
   assert.match(dialog, /preferred_language[\s\S]*&get_locale\(\)/);
   assert.match(dialog, /png_filter_label\(language\)/);

@@ -10,55 +10,12 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { createGateRunner, findTauriCommands } from '../helpers/gate-runner.mjs'
 
-const ROOT = path.resolve(import.meta.dirname, '..', '..')
+const { root: ROOT, failures, fail, check, readText, readJson, walk } = createGateRunner()
 const GUIDE_RES = 'src-tauri/resources/guide'
 const GUIDE_SRC = 'src-tauri/src/guide'
 const GUIDE_UI = 'src/features/guide'
-const fail = (message) => {
-  throw new Error(message)
-}
-const failures = []
-
-function check(id, label, fn) {
-  try {
-    const details = fn()
-    console.log(`✓ [${id}] ${label}${details ? `（${details}）` : ''}`)
-  } catch (error) {
-    failures.push(`[${id}] ${label}：${error.message}`)
-    console.error(`✗ [${id}] ${label}：${error.message}`)
-  }
-}
-
-function readText(rel) {
-  const file = path.join(ROOT, rel)
-  if (!fs.existsSync(file)) fail(`缺少 ${rel}`)
-  return fs.readFileSync(file, 'utf8')
-}
-
-function readJson(rel) {
-  try {
-    return JSON.parse(readText(rel))
-  } catch (error) {
-    fail(`${rel} 解析失败：${error.message}`)
-  }
-}
-
-function walk(dir, predicate) {
-  const abs = path.join(ROOT, dir)
-  if (!fs.existsSync(abs)) return []
-  const out = []
-  for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-    const rel = path.join(dir, entry.name).split(path.sep).join('/')
-    if (entry.isDirectory()) {
-      if (entry.name === 'node_modules' || entry.name === 'target') continue
-      out.push(...walk(rel, predicate))
-    } else if (predicate(rel)) {
-      out.push(rel)
-    }
-  }
-  return out.sort()
-}
 
 const registry = readJson(`${GUIDE_RES}/platforms.json`)
 const platformList = Array.isArray(registry.platforms) ? registry.platforms : []
@@ -208,8 +165,8 @@ check('G4', 'guide 命令统一 guide_ 前缀并注册', () => {
   const commands = []
   for (const rel of files) {
     const text = readText(rel)
-    for (const match of text.matchAll(/#\[tauri::command\]\s*(?:pub\s+)?(?:async\s+)?fn\s+([A-Za-z0-9_]+)/g)) {
-      commands.push({ rel, name: match[1] })
+    for (const name of findTauriCommands(text)) {
+      commands.push({ rel, name })
     }
   }
   if (!commands.length) fail('guide 模块没有注册任何 Tauri 命令')

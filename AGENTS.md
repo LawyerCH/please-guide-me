@@ -25,6 +25,7 @@
 - 隐私、权限、截图、素材库红线：`.agents/rules/project-boundaries.md`
 - Tauri 窗口、IPC、能力、跨平台：`.agents/rules/tauri-desktop.md`
 - Rust 后端分层与测试：`.agents/rules/backend.md`
+- 功能模块契约与后端拆分：`.agents/rules/feature-modules.md`
 - 界面设计、token、i18n、按钮态：`.agents/rules/frontend-design.md`
 - 引导球、适配器、知识库：`.agents/rules/guide-domain.md`
 - 验证与门禁：`.agents/rules/verification.md`
@@ -34,5 +35,5 @@
 ## 技能与门禁
 
 - 项目技能在 `.agents/skills/`：`tauri-dev`、`backend-dev`、`frontend-design`、`guide-dev`；客户端入口由 `node scripts/sync-agent-entry.mjs --write` 生成，不手改 `.claude/skills/`、`.trae/skills/`、`.claude/rules/`、`.trae/rules/`（`.trae/rules/agents.md` 是手写入口）。
-- 配置唯一源 `.agents/kit.json`；门禁 `node scripts/check.mjs` 会跑 stub、交接、红线预算、规则机制、guide 边界与全量 `./scripts/check.sh`；迭代用 `node scripts/check.mjs --fast` 或 `./scripts/check.sh --quick frontend|rust|ci`，改门禁脚本跑 `pnpm test:agent-gates`。
+- 配置唯一源 `.agents/kit.json`；门禁 `node scripts/check.mjs` 跑全部（迭代 `--fast`），清单见 `.agents/rules/verification.md`；改门禁脚本跑 `pnpm test:agent-gates`。
 - 会话交接在 `.agents/handoff/`：`node scripts/handoff.mjs new --title "..."`、`start`、`done`；不要手改 `CURRENT.md`、`LOG.md` 与 archive 目录生成物。

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { readCommandsSource } from "./helpers/rust-commands-source.mjs";
 import { createCountdownClock } from "../src/windows/countdown-clock.js";
 
 function harness() {
@@ -58,7 +60,7 @@ test("the displayed circle and cancel action keep capture protection and scoped 
   const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
   const ui = read("../src/windows/CountdownWindow.tsx");
   const css = read("../src/windows/countdown.css");
-  const backend = read("../src-tauri/src/commands.rs");
+  const backend = readCommandsSource(fileURLToPath(new URL("../src-tauri/src", import.meta.url)));
   const panel = read("../src/windows/ControlPanelWindow.tsx");
   assert.match(ui, /api\.recordingCountdownReady\(sessionId\)/);
   assert.match(ui, /api\.cancelRecordingFlow\(sessionId\)/);

@@ -22,6 +22,7 @@
 | 常驻红线与预算 | `node scripts/agents/check-repo-invariants.mjs`（包装 `python3 scripts/ci/check-repo-invariants.py`） | `AGENTS.md` ≤4096 B、CSP/网络、敏感路径、文档链接、i18n、Rust/脚本禁区 |
 | 规则机制自检 | `node scripts/agents/check-agent-mechanism.mjs` | `[机检 A1]`–`[机检 A6]`：预算、规则/技能实体、交接模板、门禁登记、文档地图、机检编号真实存在 |
 | guide 领域边界 | `node scripts/qa/check-guide-boundaries.mjs` | `[机检 G1]`–`[机检 G5]`：适配器/知识库结构、权限隔离、数据驱动、命令前缀注册、前端自包含 |
+| 功能模块边界与后端预算 | `node scripts/qa/check-feature-boundaries.mjs` | `[机检 F1]`–`[机检 F5]`：features 登记与 `featureBoundaries` 配置、命令前缀与注册、独立 capability、前端跨域/网络边界、Rust 后端文件预算（上限/基线在 `.agents/kit.json`） |
 | 项目全量检查（`fullOnly`） | `node scripts/agents/check-project.mjs` → `./scripts/check.sh` | 前端构建与 release-tools、CI 不变量、Rust check/test、diff 检查 |
 
 ## 快速门禁、超时与门禁测试
@@ -44,8 +45,9 @@
 补充命令：
 
 - 快速类型检查：`pnpm exec tsc --noEmit`。
-- 只跑 guide 边界：`node scripts/qa/check-guide-boundaries.mjs`；只跑 Rust guide 测试：`cargo test --manifest-path src-tauri/Cargo.toml guide`。
+- 只跑 guide 边界：`node scripts/qa/check-guide-boundaries.mjs`；只跑功能契约与后端预算：`node scripts/qa/check-feature-boundaries.mjs`；只跑 Rust guide 测试：`cargo test --manifest-path src-tauri/Cargo.toml guide`。
 - 规则/门禁脚本单测：`pnpm test:agent-gates`；写规则后同步客户端 stub：`pnpm agents:sync`。
+- 源码扫描测试：读取 Rust 命令源码用 `scripts/helpers/rust-commands-source.mjs` 的 `readCommandsSource`（只拼接生产命令模块，排除 `commands/tests.rs` 与 `commands/tests/`）；提取单个函数体用 `scripts/helpers/rust-source.mjs` 的 `extractRustFunction`（处理嵌套括号、字符串/原始字符串、字符字面量与注释），不要用跨函数区间的正则切片；断言限定在目标函数体内。
 - 平台脚本相关：`pnpm test:dev-signing`、`pnpm test:shortcuts-native`（按改动范围选择）。
 - Rust 改动条件允许时也跑 `cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings`（CONTRIBUTING 要求；本机缺少组件时如实说明）。
 - 原生 macOS 权限/签名只能由 `./scripts/install-app.sh` + 稳定签名身份验证，不能由 CI/Xvfb/浏览器替代。

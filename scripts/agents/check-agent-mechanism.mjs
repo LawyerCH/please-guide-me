@@ -12,47 +12,13 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { createGateRunner, REPOSITORY_ROOT } from '../helpers/gate-runner.mjs'
 
-const ROOT = path.resolve(import.meta.dirname, '..', '..')
-const AGENTS = path.join(ROOT, 'AGENTS.md')
+const { failures, fail, check, readText, walk } = createGateRunner()
+const ROOT = REPOSITORY_ROOT
 const DOT_AGENTS = path.join(ROOT, '.agents')
-const KIT_FILE = path.join(DOT_AGENTS, 'kit.json')
 const MAX_AGENTS_BYTES = 4096
 const MAX_AGENTS_LINES = 80
-
-const failures = []
-
-function check(id, label, fn) {
-  try {
-    const details = fn()
-    console.log(`✓ [${id}] ${label}${details ? `（${details}）` : ''}`)
-  } catch (error) {
-    failures.push(`[${id}] ${label}：${error.message}`)
-    console.error(`✗ [${id}] ${label}：${error.message}`)
-  }
-}
-
-function fail(message) {
-  throw new Error(message)
-}
-
-function readText(rel) {
-  const file = path.join(ROOT, rel)
-  if (!fs.existsSync(file)) fail(`缺少 ${rel}`)
-  return fs.readFileSync(file, 'utf8')
-}
-
-function listFiles(dir, predicate = () => true) {
-  const abs = path.join(ROOT, dir)
-  if (!fs.existsSync(abs)) return []
-  const out = []
-  for (const entry of fs.readdirSync(abs, { withFileTypes: true })) {
-    const rel = path.join(dir, entry.name).split(path.sep).join('/')
-    if (entry.isDirectory()) out.push(...listFiles(rel, predicate))
-    else if (predicate(rel)) out.push(rel)
-  }
-  return out.sort()
-}
 
 const kit = (() => {
   try {
@@ -132,6 +98,7 @@ check('A4', 'kit.json 门禁登记与文件存在', () => {
     ['scripts/agents/check-repo-invariants.mjs'],
     ['scripts/agents/check-agent-mechanism.mjs'],
     ['scripts/qa/check-guide-boundaries.mjs'],
+    ['scripts/qa/check-feature-boundaries.mjs'],
     ['scripts/agents/check-project.mjs'],
   ]
   for (const [script, arg] of required) {
@@ -188,8 +155,8 @@ check('A6', '规则/技能的 [机检 Xn] 已登记', () => {
   if (!machine.length) fail('machineCheckScripts 为空')
   const corpus = machine.map((rel) => readText(rel)).join('\n')
   const docs = [
-    ...listFiles('.agents/rules', (rel) => rel.endsWith('.md')),
-    ...listFiles('.agents/skills', (rel) => rel.endsWith('SKILL.md')),
+    ...walk('.agents/rules', (rel) => rel.endsWith('.md')),
+    ...walk('.agents/skills', (rel) => rel.endsWith('SKILL.md')),
   ]
   let count = 0
   for (const rel of docs) {

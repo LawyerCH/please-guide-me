@@ -1,25 +1,106 @@
 {
-  "kitVersion": "0.2.1",
+  "kitVersion": "0.2.2",
   "clients": [
-    { "dir": ".claude/skills", "label": "Claude Code" },
-    { "dir": ".trae/skills", "label": "Trae" }
+    {
+      "dir": ".claude/skills",
+      "label": "Claude Code"
+    },
+    {
+      "dir": ".trae/skills",
+      "label": "Trae"
+    }
   ],
-  "skills": ["tauri-dev", "backend-dev", "frontend-design", "guide-dev"],
+  "skills": [
+    "tauri-dev",
+    "backend-dev",
+    "frontend-design",
+    "guide-dev"
+  ],
   "entryPointers": [
-    { "file": "AGENTS.md", "note": "常驻规则唯一权威源，必须存在" },
-    { "file": "CLAUDE.md", "needle": "@AGENTS.md" },
-    { "file": ".trae/rules/agents.md", "needle": ".agents/rules" }
+    {
+      "file": "AGENTS.md",
+      "note": "常驻规则唯一权威源，必须存在"
+    },
+    {
+      "file": "CLAUDE.md",
+      "needle": "@AGENTS.md"
+    },
+    {
+      "file": ".trae/rules/agents.md",
+      "needle": ".agents/rules"
+    }
   ],
   "machineCheckScripts": [
     "scripts/agents/check-agent-mechanism.mjs",
-    "scripts/qa/check-guide-boundaries.mjs"
+    "scripts/qa/check-guide-boundaries.mjs",
+    "scripts/qa/check-feature-boundaries.mjs"
   ],
   "gateScripts": [
-    { "script": "scripts/sync-agent-entry.mjs", "args": ["--check"], "label": "stub 与入口指针" },
-    { "script": "scripts/handoff.mjs", "args": ["check"], "label": "交接包体检" },
-    { "script": "scripts/agents/check-repo-invariants.mjs", "label": "常驻红线与文档预算" },
-    { "script": "scripts/agents/check-agent-mechanism.mjs", "label": "规则机制自检" },
-    { "script": "scripts/qa/check-guide-boundaries.mjs", "label": "guide 领域边界" },
-    { "script": "scripts/agents/check-project.mjs", "label": "项目全量检查", "fullOnly": true }
-  ]
+    {
+      "script": "scripts/sync-agent-entry.mjs",
+      "args": [
+        "--check"
+      ],
+      "label": "stub 与入口指针"
+    },
+    {
+      "script": "scripts/handoff.mjs",
+      "args": [
+        "check"
+      ],
+      "label": "交接包体检"
+    },
+    {
+      "script": "scripts/agents/check-repo-invariants.mjs",
+      "label": "常驻红线与文档预算"
+    },
+    {
+      "script": "scripts/agents/check-agent-mechanism.mjs",
+      "label": "规则机制自检"
+    },
+    {
+      "script": "scripts/qa/check-guide-boundaries.mjs",
+      "label": "guide 领域边界"
+    },
+    {
+      "script": "scripts/qa/check-feature-boundaries.mjs",
+      "label": "功能模块边界与后端文件预算"
+    },
+    {
+      "script": "scripts/agents/check-project.mjs",
+      "label": "项目全量检查",
+      "fullOnly": true
+    }
+  ],
+  "features": [
+    {
+      "id": "guide",
+      "label": "引导球与引导卡片",
+      "backend": "src-tauri/src/guide",
+      "data": "src-tauri/resources/guide",
+      "frontend": "src/features/guide",
+      "capability": "src-tauri/capabilities/guide.json",
+      "commandPrefix": "guide_",
+      "windows": [
+        "guide-ball",
+        "guide-card"
+      ]
+    },
+    {
+      "id": "licenses",
+      "label": "开源许可中心",
+      "frontend": "src/features/licenses",
+      "windows": []
+    }
+  ],
+  "featureBoundaries": {
+    "maxBackendLines": 2000,
+    "sharedFrontendImport": "^src/(?:components/|i18n(?:$|\\/)|lib/|settings/useDialogFocusTrap(?:$|\\.))",
+    "legacyBackendLineBaseline": {
+      "src-tauri/src/core/library.rs": 4934,
+      "src-tauri/src/linux_media.rs": 2763,
+      "src-tauri/src/video_export.rs": 2458,
+      "src-tauri/src/core/scroll_document.rs": 2360
+    }
+  }
 }

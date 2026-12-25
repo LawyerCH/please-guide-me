@@ -63,6 +63,8 @@ please-guide-me 是一个**本地优先的桌面操作引导工具**：用户遇
 | 位置 | 职责 |
 | --- | --- |
 | `src-tauri/src/guide/` | 后端引导功能域：平台上下文、识别、知识库、悬浮球/卡片窗口、选区与结果命令 |
+| `src-tauri/src/commands/` | 共享命令编排按领域拆分：`library`、`media`、`capture`、`capture_confirm`、`capture_io`、`editor`、`recording`、`recording_control`、`recording_engine`、`recording_finalize`、`app` 与 `tests/<领域>`；`commands.rs` 只保留共享 DTO 与转发 |
+| `.agents/rules/feature-modules.md` | 新功能模块契约：登记 `.agents/kit.json` 的 `features`、目录/命令/权限边界与后端 2000 行预算 |
 | `src-tauri/resources/guide/` | 平台适配器与知识库数据 |
 | `src/features/guide/` | 引导球（`GuideBall.tsx`）、结果卡片（`GuideCard.tsx`）与样式 |
 | `src/windows/OverlayWindow.tsx` | 与上游共用的选区覆盖层，接收 `guide` 模式与提示 |
@@ -123,7 +125,8 @@ pnpm tauri dev
 - 常驻铁律：根目录 `AGENTS.md`（≤80 行 / ≤4096 B，由 `check-repo-invariants.py` 机检）。
 - 唯一权威源：`.agents/`——主题规则在 `.agents/rules/`，项目技能在 `.agents/skills/`，配置唯一源 `.agents/kit.json`，会话交接在 `.agents/handoff/`。
 - 客户端入口：`CLAUDE.md`、`.trae/rules/agents.md`，以及 `.claude/`、`.trae/` 下的技能与规则副本，由 `node scripts/sync-agent-entry.mjs --write` 生成，不手改。
-- 门禁：`node scripts/check.mjs` 依次跑入口指针、交接包体检、常驻红线与预算、规则机制自检、guide 领域边界、项目全量检查；迭代用 `node scripts/check.mjs --fast`；门禁/同步/交接脚本改动跑 `pnpm test:agent-gates`，CI 的 fast-checks 会跑 `--fast` 与这份测试。
+- 门禁：`node scripts/check.mjs` 依次跑入口指针、交接包体检、常驻红线与预算、规则机制自检、guide 领域边界、功能模块边界与后端预算、项目全量检查；迭代用 `node scripts/check.mjs --fast`；门禁/同步/交接脚本改动跑 `pnpm test:agent-gates`，CI 的 fast-checks 会跑 `--fast` 与这份测试。
+- 功能契约：新增功能或拆分后端前先读 `.agents/rules/feature-modules.md`，在 `.agents/kit.json` 的 `features` 登记，并跑 `node scripts/qa/check-feature-boundaries.mjs`（`[机检 F1]`–`[机检 F5]`）；当前不做插件系统，后端单文件上限与 legacy 基线、前端共享白名单都在 `.agents/kit.json` 的 `featureBoundaries` 配置。
 - 交接：复杂或跨会话任务建议留交接包：`node scripts/handoff.mjs new --title "..."`；接手 `node scripts/handoff.mjs start`；收尾 `node scripts/handoff.mjs done`。`CURRENT.md`、`LOG.md`、`archive/` 为本地生成物，已忽略。
 - 维护规则只改 `.agents/` 与 `AGENTS.md`；能机检的规则必须落到门禁脚本并登记到 `.agents/kit.json`，详见 `.agents/README.md`、`.agents/rules/workflow.md`、`.agents/rules/verification.md`。
 
@@ -147,4 +150,4 @@ git fetch upstream
 git merge upstream/main
 ```
 
-冲突通常集中在 `src-tauri/src/lib.rs`、`src-tauri/src/commands.rs`、`src-tauri/tauri.conf.json` 和 i18n 文案。优先保持 guide 功能域目录与数据文件独立，避免把 guide 代码重新写回 `src/windows/` 或默认 capability。合并上游时注意保护根 `LICENSE` 的专有声明以及 `LICENSES/KIRI-MIT.txt`；不要直接把上游的许可文件覆盖到本仓库根目录。
+冲突通常集中在 `src-tauri/src/lib.rs`、`src-tauri/src/commands.rs` 与 `src-tauri/src/commands/` 各领域模块、`src-tauri/tauri.conf.json` 和 i18n 文案。优先保持 guide 功能域目录与数据文件独立，避免把 guide 代码重新写回 `src/windows/` 或默认 capability；上游改动落到 `commands/*.rs` 对应领域，不要重新堆回 `commands.rs`。合并上游时注意保护根 `LICENSE` 的专有声明以及 `LICENSES/KIRI-MIT.txt`；不要直接把上游的许可文件覆盖到本仓库根目录。

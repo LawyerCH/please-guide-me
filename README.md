@@ -42,6 +42,7 @@
 
 - 常驻规则与入口见 [`AGENTS.md`](AGENTS.md)；唯一权威规则、技能和门禁配置在 [`.agents/`](.agents/README.md)，客户端入口由脚本同步。
 - 常用命令：`pnpm check:fast`（快速门禁）、`node scripts/check.mjs`（完整门禁）、`./scripts/check.sh --quick frontend|rust|ci`（迭代检查）。
+- 新功能模块契约与后端拆分规范见 [`.agents/rules/feature-modules.md`](.agents/rules/feature-modules.md)：功能在 `.agents/kit.json` 的 `features` 登记，后端单文件硬上限 2000 行；暂不做插件系统。
 - 改动依赖或许可文件后运行 `pnpm licenses:generate`，提交前运行 `pnpm licenses:verify`（无需 Cargo 的离线校验）。
 - 贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)；目录结构、发布清单与上游同步见 [docs/please-guide-me.md](docs/please-guide-me.md)。
 

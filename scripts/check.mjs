@@ -2,9 +2,8 @@
 /**
  * 改完就跑这一条（agents-kit 通用门禁）
  *
- * 门禁项读 `.agents/kit.json` 的 gateScripts，默认两项：
- *   1. sync-agent-entry.mjs --check   stub 与入口指针一致性
- *   2. handoff.mjs check              交接包体检（无交接包时放行）
+ * 门禁项读 `.agents/kit.json` 的 gateScripts（清单见 .agents/rules/verification.md）；
+ * 没有 kit 时回退为 sync-agent-entry --check 与 handoff check 两项。
  *
  * 项目专属的检查（lint / 单测 / 构建）自己加进 gateScripts，不写在文档里让人记。
  *
